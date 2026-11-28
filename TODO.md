@@ -158,6 +158,9 @@ The following items are fully approved and can be taken up immediately.
     2) so that if a game has a human player and 3 Randys, they will be named
     Randy, Randy2, and Randy3.  AI players will take their turns as soon as they
     are able with no delay.
+    
+- **Refactor**, switch term Labeled to Canadian/British spelling "Labelled"
+  Rename "RowColumnLabeled" things to "HeaderLabelled".
 
 ## Feasible Items
 
