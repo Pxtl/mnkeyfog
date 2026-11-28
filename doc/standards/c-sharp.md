@@ -216,8 +216,12 @@ generally not have the `is` prefix common in C#.
   }
   ```
 
-- When calling complex parameter-sets with boolean parameters, use named
-  parameters for the Booleans if using raw `true` or `false` values.
+- When calling complex parameter-sets with boolean parameters and using raw
+  `true` or `false` values (which are hard to read because they lack context),
+  use either named parameters for the Booleans or pre-declare the boolean so it
+  has a name to give it context.
+  - Above rule can also apply to other datatypes if they're suffering from the
+    same contextless readability problem.
 
 ### Boolean Return Values
 
