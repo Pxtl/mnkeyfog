@@ -85,10 +85,12 @@ public class BoardRenderer {
                         false, maxRenderWidth, sb
                     );
                 }
-                nextDrawnBoardIndex = DrawSpaceLabeledRow(
+                nextDrawnBoardIndex = DrawBoardRow(
                     gameView, drawBoardIndex, row,
                     doShowBoardName, maxRenderWidth, sb,
-                    doShowSpaceCommandName
+                    isRowColumnMode: false,
+                    rowKind: RowKind.Space,
+                    doShowSpaceCommandName: doShowSpaceCommandName
                 );
                 doShowBoardName = false;
             }
@@ -130,10 +132,12 @@ public class BoardRenderer {
                 );
             }
 
-            nextDrawnBoardIndex = DrawRowColumnLabeledRow(
+            nextDrawnBoardIndex = DrawBoardRow(
                 gameView, drawBoardIndex, 0,
                 doShowBoardName, maxRenderWidth, sb,
-                RowKind.RowColumnHeader
+                isRowColumnMode: true,
+                rowKind: RowKind.RowColumnHeader,
+                doShowSpaceCommandName: false
             );
             doShowBoardName = false;
 
@@ -148,10 +152,12 @@ public class BoardRenderer {
                         false, maxRenderWidth, sb
                     );
                 }
-                nextDrawnBoardIndex = DrawRowColumnLabeledRow(
+                nextDrawnBoardIndex = DrawBoardRow(
                     gameView, drawBoardIndex, row,
                     false, maxRenderWidth, sb,
-                    RowKind.RowColumnData
+                    isRowColumnMode: true,
+                    rowKind: RowKind.RowColumnData,
+                    doShowSpaceCommandName: false
                 );
             }
 
@@ -254,8 +260,7 @@ public class BoardRenderer {
         bool doShowBoardName,
         int maxRenderWidth,
         StringBuilder sb,
-        int boardColumnCount,
-        bool hasLeader,
+        bool isRowColumnMode,
         RowKind rowKind,
         bool doShowSpaceCommandName
     ) {
@@ -263,6 +268,8 @@ public class BoardRenderer {
         for (; boardIndex < gameView.BoardsCount; boardIndex += 1) {
             var board = gameView.GetBoardViewByIndex(boardIndex);
             var cursorX = GetCursorX(sb);
+            var boardColumnCount = board.ColumnCount + (isRowColumnMode ? 1 : 0);
+            var hasLeader = !isRowColumnMode;
             var boardWidth = GetBoardRenderWidth(boardColumnCount, hasLeader);
             if (cursorX > 0 && (cursorX + boardWidth > maxRenderWidth)) {
                 break;
@@ -286,46 +293,6 @@ public class BoardRenderer {
         }
         sb.AppendLine();
         return boardIndex;
-    }
-
-    private sbyte DrawSpaceLabeledRow(
-        GameView gameView,
-        sbyte startBoardIndex,
-        sbyte rowIndex,
-        bool doShowBoardName,
-        int maxRenderWidth,
-        StringBuilder sb,
-        bool doShowSpaceCommandName
-    ) {
-        var board = gameView.GetBoardViewByIndex(startBoardIndex);
-        return DrawBoardRow(
-            gameView, startBoardIndex, rowIndex,
-            doShowBoardName, maxRenderWidth, sb,
-            boardColumnCount: board.ColumnCount,
-            hasLeader: true,
-            rowKind: RowKind.Space,
-            doShowSpaceCommandName: doShowSpaceCommandName
-        );
-    }
-
-    private sbyte DrawRowColumnLabeledRow(
-        GameView gameView,
-        sbyte startBoardIndex,
-        sbyte rowIndex,
-        bool doShowBoardName,
-        int maxRenderWidth,
-        StringBuilder sb,
-        RowKind rowKind
-    ) {
-        var board = gameView.GetBoardViewByIndex(startBoardIndex);
-        return DrawBoardRow(
-            gameView, startBoardIndex, rowIndex,
-            doShowBoardName, maxRenderWidth, sb,
-            boardColumnCount: board.ColumnCount + 1,
-            hasLeader: false,
-            rowKind: rowKind,
-            doShowSpaceCommandName: false
-        );
     }
 
     private string GetCellBody(
