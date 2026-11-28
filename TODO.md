@@ -137,7 +137,7 @@ The following items are fully approved and can be taken up immediately.
   - The Bsky Bot will check all active sessions for games where current time is
     greater than last executed turn time + interval.  To be clear: In round
     robin mode, last executed turn is the turn of the previous player, while in
-    synchroneous mode it's the last completed *round*.  Modeling it as time
+    synchronous mode it's the last completed *round*.  Modeling it as time
     since start of awaiting current turn to end might be the best approach. If
     the session is awaiting one or more player(s) actions and we have reached
     timeout, those players will be forced to play their timeout action (which is
@@ -147,20 +147,56 @@ The following items are fully approved and can be taken up immediately.
     function for that besides !board?  Maybe in !list.
 
 - **Add AI player to games in Bsky**.  Depends on **ModelNamer for Players**
-    !addaiplayer command after a game has been created and slots are available.
-    AI players do not have a "did" so handling them will be tricky it means that
-    Bsky session players are a heterogeneous collection. Their commandnames
-    shall be the AI name (the first word of the Description, it may make sense
-    to change the AI names to be constructed from multiple poperties, one for
-    string Name and one for sbyte Difficutly) but prefixed with "🤖".  If there
-    is a name collision (eg adding 2 of the same AI difficulty to a game),
-    append or increment a final number suffix to the commandname (starting with
-    2) so that if a game has a human player and 3 Randys, they will be named
-    Randy, Randy2, and Randy3.  AI players will take their turns as soon as they
-    are able with no delay.
+  !addaiplayer command after a game has been created and slots are available.
+  AI players do not have a "did" so handling them will be tricky it means that
+  Bsky session players are a heterogeneous collection. Their commandnames
+  shall be the AI name (the first word of the Description, it may make sense
+  to change the AI names to be constructed from multiple poperties, one for
+  string Name and one for sbyte Difficutly) but prefixed with "🤖".  If there
+  is a name collision (eg adding 2 of the same AI difficulty to a game),
+  append or increment a final number suffix to the commandname (starting with
+  2) so that if a game has a human player and 3 Randys, they will be named
+  Randy, Randy2, and Randy3.  AI players will take their turns as soon as they
+  are able with no delay.
     
-- **Refactor**, switch term Labeled to Canadian/British spelling "Labelled"
-  Rename "RowColumnLabeled" things to "HeaderLabelled".
+- **Refactor BoardRenderer Names**, depends on Row/Column BoardRenderer Mode,
+  switch term Labeled to Canadian/British spelling "Labelled" Rename
+  "RowColumnLabeled" things to "HeaderLabelled".
+  
+- **Differing Board sizes BoardRenderer support**, depends on "Refactor
+  BoardRenderer Names" The game theoretically supports differing board sizes but
+  there are no tests proving that it works, and it probably doesn't. Different
+  board widths are probably working because they are trivial, but board heights
+  are complicated by the line-by-line renderer. Confirm the system supports
+  rendering a multi-board game where the boards are different heights, fix
+  BoardRenderer to make that happen.  Depends on 
+  
+- **Drop-based game templates**.  An alternate MNKGame is Drop4, in which
+  players do not pick a 2D coordinate but only a *column*.  Marks are placed by
+  dropping vertically and taking the lowermost empty space from the top, and a
+  column is said to be "full" when the topmost place is taken.  A collision
+  happens when two players simultaneously place the same column, which will
+  place an impasse mark in the lowermost empty space.
+    - This will involve using the column-based action factory, the commandname
+      shall be "drop".
+    - There are no established rules for Kriegspiel/Fog Drop4, so we will invent
+      the rules that
+      1. If a full column is blocked, the turn is lost and the topmost space is
+          revealed (similar to playing an already-played space in
+          KriegspielTicTacToe).
+      2. If a piece is played successfully and it is not in the bottom rank, it
+          reveals the space *below* it.
+    - We will need games:
+      - "basic-drop4" is classic round-robin 2-player on a 7-column-wide,
+        6-row-high grid.
+      - "synchro-drop4" will be up to 4 players on the same size as vanilla
+        drop4.
+      - "synchro-drop4-large" will be up to 8 players on an 11-column wide, 10
+        column high board.
+      - "fog-drop4" will be up to 4 players on the same size as vanilla and will
+        be kriegspiel + synchro.
+      - "fog-drop4-large" will be up to 8 players on an 11-column wide, 10
+        column high board and will be kriegspiel + synchro.
 
 ## Feasible Items
 
