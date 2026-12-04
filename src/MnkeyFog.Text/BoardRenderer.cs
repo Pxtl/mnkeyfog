@@ -101,7 +101,6 @@ public class BoardRenderer {
                     sb,
                     RowKind.SpaceLabeled,
                     doShowBoardName: doShowBoardName,
-                    isRowColumnMode: false,
                     doShowSpaceCommandName: doShowSpaceCommandName
                 );
                 doShowBoardName = false;
@@ -160,7 +159,6 @@ public class BoardRenderer {
                 sb,
                 RowKind.RowColumnLabeledHeader,
                 doShowBoardName: doShowBoardName,
-                isRowColumnMode: true,
                 doShowSpaceCommandName: false
             );
             doShowBoardName = false;
@@ -188,7 +186,6 @@ public class BoardRenderer {
                     sb,
                     RowKind.RowColumnLabeledData,
                     doShowBoardName: false,
-                    isRowColumnMode: true,
                     doShowSpaceCommandName: false
                 );
             }
@@ -256,9 +253,9 @@ public class BoardRenderer {
         StringBuilder sb,
         RowKind rowKind,
         bool doShowBoardName,
-        bool isRowColumnMode,
         bool doShowSpaceCommandName
     ) {
+        var isRowColumnMode = rowKind != RowKind.SpaceLabeled;
         var boardIndex = startBoardIndex;
         for (; boardIndex < gameView.BoardsCount; boardIndex += 1) {
             var board = gameView.GetBoardViewByIndex(boardIndex);
