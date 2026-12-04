@@ -63,7 +63,7 @@ public class BoardRenderer {
             var doShowBoardName = doShowBoardNameForAllBoards;
 
             if (Configuration.HasTopBorder) {
-                nextDrawnBoardIndex = DrawSpaceLabeledBorderRow(
+                nextDrawnBoardIndex = DrawBoardBorderRow(
                     gameView,
                     drawBoardIndex,
                     Configuration.TopLeftCorner,
@@ -72,14 +72,15 @@ public class BoardRenderer {
                     Configuration.CellRowSeparator,
                     maxRenderWidth,
                     sb,
-                    doShowBoardName: doShowBoardName
+                    doShowBoardName: doShowBoardName,
+                    isRowColumnMode: false
                 );
                 doShowBoardName = false;
             }
 
             for (sbyte row = 0; row < maxRowCount; row += 1) {
                 if (row > 0 && Configuration.HasRowSeparators) {
-                    nextDrawnBoardIndex = DrawSpaceLabeledBorderRow(
+                    nextDrawnBoardIndex = DrawBoardBorderRow(
                         gameView,
                         drawBoardIndex,
                         Configuration.LeftIntersection,
@@ -88,7 +89,8 @@ public class BoardRenderer {
                         Configuration.CellRowSeparator,
                         maxRenderWidth,
                         sb,
-                        doShowBoardName: false
+                        doShowBoardName: false,
+                        isRowColumnMode: false
                     );
                 }
                 nextDrawnBoardIndex = DrawBoardRow(
@@ -106,7 +108,7 @@ public class BoardRenderer {
             }
 
             if (Configuration.HasBottomBorder) {
-                nextDrawnBoardIndex = DrawSpaceLabeledBorderRow(
+                nextDrawnBoardIndex = DrawBoardBorderRow(
                     gameView,
                     drawBoardIndex,
                     Configuration.BottomLeftCorner,
@@ -115,7 +117,8 @@ public class BoardRenderer {
                     Configuration.CellRowSeparator,
                     maxRenderWidth,
                     sb,
-                    doShowBoardName: false
+                    doShowBoardName: false,
+                    isRowColumnMode: false
                 );
             }
         }
@@ -135,7 +138,7 @@ public class BoardRenderer {
             var doShowBoardName = doShowBoardNameForAllBoards;
 
             if (Configuration.HasTopBorder) {
-                nextDrawnBoardIndex = DrawRowColumnLabeledBorderRow(
+                nextDrawnBoardIndex = DrawBoardBorderRow(
                     gameView,
                     drawBoardIndex,
                     Configuration.TopLeftCorner,
@@ -144,7 +147,8 @@ public class BoardRenderer {
                     Configuration.CellRowSeparator,
                     maxRenderWidth,
                     sb,
-                    doShowBoardName: doShowBoardName
+                    doShowBoardName: doShowBoardName,
+                    isRowColumnMode: true
                 );
             }
 
@@ -163,7 +167,7 @@ public class BoardRenderer {
 
             for (sbyte row = 0; row < maxRowCount; row += 1) {
                 if (Configuration.HasRowSeparators) {
-                    nextDrawnBoardIndex = DrawRowColumnLabeledBorderRow(
+                    nextDrawnBoardIndex = DrawBoardBorderRow(
                         gameView,
                         drawBoardIndex,
                         Configuration.LeftIntersection,
@@ -172,7 +176,8 @@ public class BoardRenderer {
                         Configuration.CellRowSeparator,
                         maxRenderWidth,
                         sb,
-                        doShowBoardName: false
+                        doShowBoardName: false,
+                        isRowColumnMode: true
                     );
                 }
                 nextDrawnBoardIndex = DrawBoardRow(
@@ -189,7 +194,7 @@ public class BoardRenderer {
             }
 
             if (Configuration.HasBottomBorder) {
-                nextDrawnBoardIndex = DrawRowColumnLabeledBorderRow(
+                nextDrawnBoardIndex = DrawBoardBorderRow(
                     gameView,
                     drawBoardIndex,
                     Configuration.BottomLeftCorner,
@@ -198,7 +203,8 @@ public class BoardRenderer {
                     Configuration.CellRowSeparator,
                     maxRenderWidth,
                     sb,
-                    doShowBoardName: false
+                    doShowBoardName: false,
+                    isRowColumnMode: true
                 );
             }
         }
@@ -216,14 +222,15 @@ public class BoardRenderer {
         string cellSpanString,
         int maxRenderWidth,
         StringBuilder sb,
-        int boardColumnCount,
         bool doShowBoardName,
-        bool hasLeader
+        bool isRowColumnMode
     ) {
         var boardIndex = startBoardIndex;
         for (; boardIndex < gameView.BoardsCount; boardIndex += 1) {
             var board = gameView.GetBoardViewByIndex(boardIndex);
             var cursorX = GetCursorX(sb);
+            var boardColumnCount = board.ColumnCount + (isRowColumnMode ? 1 : 0);
+            var hasLeader = !isRowColumnMode;
             var boardWidth = GetBoardRenderWidth(boardColumnCount, hasLeader);
             if (cursorX > 0 && (cursorX + boardWidth > maxRenderWidth)) {
                 break;
@@ -239,60 +246,6 @@ public class BoardRenderer {
         }
         sb.AppendLine();
         return boardIndex;
-    }
-
-    private sbyte DrawSpaceLabeledBorderRow(
-        GameView gameView,
-        sbyte startBoardIndex,
-        string cellStartString,
-        string cellIntersectionString,
-        string cellEndString,
-        string cellSpanString,
-        int maxRenderWidth,
-        StringBuilder sb,
-        bool doShowBoardName
-    ) {
-        var board = gameView.GetBoardViewByIndex(startBoardIndex);
-        return DrawBoardBorderRow(
-            gameView,
-            startBoardIndex,
-            cellStartString,
-            cellIntersectionString,
-            cellEndString,
-            cellSpanString,
-            maxRenderWidth,
-            sb,
-            board.ColumnCount,
-            doShowBoardName: doShowBoardName,
-            hasLeader: true
-        );
-    }
-
-    private sbyte DrawRowColumnLabeledBorderRow(
-        GameView gameView,
-        sbyte startBoardIndex,
-        string cellStartString,
-        string cellIntersectionString,
-        string cellEndString,
-        string cellSpanString,
-        int maxRenderWidth,
-        StringBuilder sb,
-        bool doShowBoardName
-    ) {
-        var board = gameView.GetBoardViewByIndex(startBoardIndex);
-        return DrawBoardBorderRow(
-            gameView,
-            startBoardIndex,
-            cellStartString,
-            cellIntersectionString,
-            cellEndString,
-            cellSpanString,
-            maxRenderWidth,
-            sb,
-            board.ColumnCount + 1,
-            doShowBoardName: doShowBoardName,
-            hasLeader: false
-        );
     }
 
     private sbyte DrawBoardRow(
