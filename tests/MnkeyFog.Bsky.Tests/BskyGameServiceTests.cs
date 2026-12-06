@@ -300,4 +300,31 @@ public class BskyGameServiceTests {
         // The game must still be running (a stray !quit must not end it for everyone).
         session.GameState.IsGameOver.Should().BeFalse();
     }
+
+    [Fact]
+    public async Task AddAIPlayer_AddsAIRandomAI() {
+        var svc = new TestableGameService();
+        var session = CreateGame(svc, "did:plc:p1", PlainTemplate());
+
+        await svc.TestHandleMessageAsync("did:plc:p1", "!addaiplayer", TestContext.Current.CancellationToken);
+
+        svc.TestedResponses.Should().Contain(r => r.Contains("Added AI player"));
+        session.AIPlayers.Count.Should().Be(1);
+        // The AI claims the next unclaimed slot (slot 1, after the creator at 0).
+        session.AIPlayers.Should().ContainKey(1);
+    }
+
+    [Fact]
+    public async Task AddAIPlayer_GameFull_ReturnsError() {
+        var svc = new TestableGameService();
+        var session = CreateGame(svc, "did:plc:p1", PlainTemplate());
+        session.Join("did:plc:p2");
+        svc.Store.JoinGame(session.Code, "did:plc:p2");
+        // Now full (creator + p2).
+
+        await svc.TestHandleMessageAsync("did:plc:p1", "!addaiplayer", TestContext.Current.CancellationToken);
+
+        svc.TestedResponses.Should().Contain(r => r.Contains("full"));
+        session.AIPlayers.Count.Should().Be(0);
+    }
 }

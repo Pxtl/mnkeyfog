@@ -3,6 +3,7 @@ using idunno.AtProto;
 using idunno.Bluesky;
 using Microsoft.Extensions.Logging;
 using MnkeyFog.Model.MNKGame;
+using MnkeyFog.Model.PlayerAIs;
 
 namespace MnkeyFog.Bsky;
 
@@ -39,6 +40,7 @@ public class BskyGameService : BskyBotService {
         + "  !list                  — list the games you are in (DMs)\n"
         + "  !help                  — show this help\n"
         + "  !resign                — resign the game (concede to the other players)\n"
+        + "  !addaiplayer           — add a random AI player to the next open slot\n"
         + "Use g=<code> on any command to target a specific game (DMs): !play space 5 g=5F\n"
         + "In DMs the ! prefix is optional — just send '5' to play space 5 (your only game).";
 
@@ -207,6 +209,9 @@ public class BskyGameService : BskyBotService {
                 break;
             case "resign":
                 await HandleResignAsync(senderDid, explicitSessionCode, channel, cancellationToken, uriKey);
+                break;
+            case "addaiplayer":
+                await HandleAddAIPlayerAsync(senderDid, explicitSessionCode, channel, cancellationToken, uriKey);
                 break;
             default:
                 await channel.RespondAsync($"Unknown command '!{command.Command}'. See !help.");
@@ -436,6 +441,47 @@ public class BskyGameService : BskyBotService {
                 b => b.Text, _ => SecretGamePlaceholder));
     }
 
+    private async Task HandleAddAIPlayerAsync(
+        string senderDid,
+        string? explicitSessionCode,
+        MessageChannel channel,
+        CancellationToken cancellationToken,
+        string? uriKey
+    ) {
+        var session = await ResolveSessionAsync(senderDid, explicitSessionCode, channel, cancellationToken, uriKey);
+        if (session is null) {
+            await channel.RespondAsync("No game to add an AI to. Use !addaiplayer in the thread where the game was started, or in a DM with g=<code>.");
+            return;
+        }
+
+        // Add a random AI (the default) to the next unclaimed slot.
+        var result = session.AddAIPlayer(new RandomAI());
+        if (result.IsT1) {
+            await channel.RespondAsync($"Game [{session.Code}]\n{result.AsT1.Message}");
+            return;
+        }
+
+        // Play the AI's turn (if it's their turn).
+        if (session.PlayAITurns()) {
+            session.GameState.ExecutePendingActions();
+            if (session.GameState.PlayersState.IsRoundOver) {
+                session.GameState.EndRound(out _);
+            }
+        }
+
+        if (session.GameState.IsGameOver) {
+            GameStore.CompleteGame(session.Code);
+        } else {
+            GameStore.Save(session.Code);
+        }
+
+        await channel.RespondAsync(
+            $"Game [{session.Code}]\n"
+            + $"Added AI player '{result.AsT0.Value.CommandName}'.\n"
+            + (await channel.RenderBoardForAsync(session, cancellationToken)).Match(
+                b => b.Text, _ => SecretGamePlaceholder));
+    }
+
     private async Task PlayPlainMovesAsync(
         string senderDid,
         string message,
@@ -500,6 +546,15 @@ public class BskyGameService : BskyBotService {
 
         if (session.GameState.PlayersState.IsRoundOver) {
             session.EndRound();
+        }
+
+        // Play AI turns (the AI players take their turns automatically).
+        if (session.PlayAITurns()) {
+            session.GameState.ExecutePendingActions();
+            if (session.GameState.PlayersState.IsRoundOver) {
+                session.GameState.EndRound(out _);
+            }
+            anyViewChanged = true; // the AI's moves changed the view
         }
 
         // Public/DM channel response — for secret games this posts the
