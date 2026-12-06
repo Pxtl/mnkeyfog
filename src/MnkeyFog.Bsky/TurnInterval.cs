@@ -41,8 +41,9 @@ public readonly record struct TurnInterval(TimeSpan Value) {
         var lastIndex = -1;
         var i = 0;
         while (i < text.Length) {
-            while (i < text.Length && char.IsWhiteSpace(text[i])) {
+            if (char.IsWhiteSpace(text[i])) {
                 i++;
+                continue;
             }
 
             var digitsStart = i;

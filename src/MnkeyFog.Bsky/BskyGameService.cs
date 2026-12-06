@@ -614,7 +614,7 @@ public class BskyGameService : BskyBotService {
         => session.GameState.GameTemplate
             .GetAvailableActions(session.GameState, playerIndex)
             .OfType<GameActionFactoryForSimple>()
-            .FirstOrDefault(f => f.Name.CommandName == timeoutActionName)
+            .SingleOrDefault(f => f.Name.CommandName == timeoutActionName)
             ?.Create();
 
     private static string? GetDidByIndex(GameSession session, int playerIndex) {
