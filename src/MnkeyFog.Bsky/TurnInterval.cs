@@ -11,7 +11,14 @@ namespace MnkeyFog.Bsky;
 /// </summary>
 public readonly record struct TurnInterval(TimeSpan Value) {
     private static readonly char[] Units = ['w', 'd', 'h', 'm', 's'];
-    private static readonly long[] UnitSeconds = [7 * 24 * 60 * 60, 24 * 60 * 60, 60 * 60, 60, 1];
+    private static readonly long[] UnitSeconds =
+    {
+        7 * 24 * 60 * 60, // week
+        24 * 60 * 60, // day
+        60 * 60, // hour
+        60, // minute
+        1 // second
+    };
 
     /// <summary>The default turn interval: 20 minutes.</summary>
     public static readonly TurnInterval Default = new(TimeSpan.FromMinutes(20));
@@ -34,6 +41,10 @@ public readonly record struct TurnInterval(TimeSpan Value) {
         var lastIndex = -1;
         var i = 0;
         while (i < text.Length) {
+            while (i < text.Length && char.IsWhiteSpace(text[i])) {
+                i++;
+            }
+
             var digitsStart = i;
             while (i < text.Length && char.IsDigit(text[i])) {
                 i++;

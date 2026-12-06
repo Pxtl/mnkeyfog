@@ -572,12 +572,16 @@ public class BskyGameService : BskyBotService {
             return;
         }
 
-        var isResign = session.GameState.GameTemplate.TimeoutActionCommandName is null;
+        var timeoutActionName = session.GameState.GameTemplate.TimeoutActionCommandName;
         foreach (var player in available) {
-            if (isResign) {
+            if (timeoutActionName is null) {
                 session.Resign(player.Index);
-            } else {
-                session.Attempt(player.Index, new PassAction());
+                continue;
+            }
+
+            var action = CreateTimeoutAction(session, player.Index, timeoutActionName);
+            if (action is not null) {
+                session.Attempt(player.Index, action);
             }
         }
 
@@ -591,14 +595,27 @@ public class BskyGameService : BskyBotService {
                 continue;
             }
 
-            var text = isResign
+            var text = timeoutActionName is null
                 ? $"Your turn timed out in game {session.Code}. Resigning you from the game."
-                : $"Your turn timed out in game {session.Code}. Passing for you.";
+                : $"Your turn timed out in game {session.Code}. Doing timeout action: {timeoutActionName}.";
             await SendDmToPlayerAsync(did, text, cancellationToken);
         }
 
         GameStore.Save(session.Code);
     }
+
+    /// <summary>
+    /// Creates the timeout action by finding the available simple action
+    /// factory whose <see cref="ModelName.CommandName"/> matches the template's
+    /// <c>TimeoutActionCommandName</c>. Returns null if no matching factory is
+    /// available.
+    /// </summary>
+    private static GameAction? CreateTimeoutAction(GameSession session, int playerIndex, string timeoutActionName)
+        => session.GameState.GameTemplate
+            .GetAvailableActions(session.GameState, playerIndex)
+            .OfType<GameActionFactoryForSimple>()
+            .FirstOrDefault(f => f.Name.CommandName == timeoutActionName)
+            ?.Create();
 
     private static string? GetDidByIndex(GameSession session, int playerIndex) {
         foreach (var (did, index) in session.PlayerDids) {

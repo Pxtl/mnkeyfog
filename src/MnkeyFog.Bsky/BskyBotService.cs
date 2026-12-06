@@ -156,13 +156,9 @@ public abstract class BskyBotService : IAsyncDisposable, IPlayerNotifier {
 
     /// <summary>
     /// Polls active games for turns that have exceeded their interval and
-    /// applies the template's timeout action. The base bot has no timed-out
-    /// turns to process, so this is a no-op; <see cref="BskyGameService"/>
-    /// overrides it.
+    /// applies the template's timeout action.
     /// </summary>
-    protected virtual Task PollTimeoutsAsync(TimeSpan interval, CancellationToken cancellationToken) { // c#-fmt
-        return Task.CompletedTask;
-    }
+    protected abstract Task PollTimeoutsAsync(TimeSpan interval, CancellationToken cancellationToken);
 
     protected static async Task WaitForIntervalAsync(TimeSpan interval, CancellationToken cancellationToken) {
         try {

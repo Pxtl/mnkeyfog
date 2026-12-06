@@ -32,10 +32,10 @@ public class TurnTimeoutTests {
 
         await svc.CheckAndApplyTurnTimeoutsAsync(now: DateTimeOffset.UtcNow.AddDays(1), cancellationToken: TestContext.Current.CancellationToken);
 
-        // The current player (creator, index 0) timed out and was passed for.
+        // The current player (creator, index 0) timed out and had the timeout action applied.
         svc.DmLog.Should().HaveCount(1);
         svc.DmLog[0].Did.Should().Be("did:plc:p1");
-        svc.DmLog[0].Text.Should().Contain("Passing");
+        svc.DmLog[0].Text.Should().Contain("timeout action: pass");
         // After the pass, the turn advances to the joiner (index 1).
         session.GameState.PlayersState.PlayersAvailableForTurn.Single().Index.Should().Be(1);
     }

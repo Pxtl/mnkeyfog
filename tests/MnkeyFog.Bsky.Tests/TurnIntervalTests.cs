@@ -13,6 +13,7 @@ public class TurnIntervalTests {
     [InlineData("0s", 0)]
     [InlineData("  1d2h  ", 1 * 86400 + 2 * 3600)]
     [InlineData("1D2H3M", 1 * 86400 + 2 * 3600 + 3 * 60)]
+    [InlineData("1w 2h", 7 * 86400 + 2 * 3600)]
     public void TryParse_ValidInput_Parses(string input, long expectedSeconds) {
         var ok = TurnInterval.TryParse(input, out var interval);
         ok.Should().BeTrue();
@@ -30,7 +31,6 @@ public class TurnIntervalTests {
     [InlineData("1m1m")]
     [InlineData("m")]
     [InlineData("1m2")]
-    [InlineData("1w 2h")]
     public void TryParse_InvalidInput_ReturnsFalse(string? input) {
         TurnInterval.TryParse(input, out _).Should().BeFalse();
     }
