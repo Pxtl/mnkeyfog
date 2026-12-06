@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: MIT
+
+using MnkeyFog.Model;
+using MnkeyFog.Model.MNKGame;
+using MnkeyFog.Model.PlayerAIs;
+
+namespace MnkeyFog.Bsky.Tests;
+
+public class GameSessionAIPlayerTests {
+    private static MNKTemplate PlainTemplate() {
+        var b = MNKBoardRuleset.CreateBoardBuilder(3, 3);
+        return new MNKTemplate("mnk", "Plain 3x3", [1, 2, 3], [b], isKriegspiel: false, isSynchronousMode: false);
+    }
+
+    private static GameSession MakeSession(int players) {
+        var marks = new List<PlayerInfo>();
+        for (var i = 0; i < players; i++) {
+            marks.Add(new PlayerInfo(((char)('A' + i)).ToString()));
+        }
+        return new GameSession("G", "at://u", "creator", marks, PlainTemplate());
+    }
+
+    [Fact]
+    public void AddAIPlayer_ClaimsNextSlot_SetsCommandName() {
+        var s = MakeSession(players: 2);
+
+        var result = s.AddAIPlayer(new RandomAI());
+
+        result.IsT0.Should().BeTrue();
+        result.AsT0.Value.CommandName.Should().Be("🤖 Randy");
+        s.AIPlayers.Count.Should().Be(1);
+        s.AIPlayers.Should().ContainKey(1); // creator is 0; the AI claims the next free slot
+    }
+
+    [Fact]
+    public void IsAIPlayer_AfterAdd_IsTrue() {
+        var s = MakeSession(players: 2);
+        s.AddAIPlayer(new RandomAI());
+
+        s.IsAIPlayer(1).Should().BeTrue();
+        s.IsAIPlayer(0).Should().BeFalse();
+    }
+
+    [Fact]
+    public void GetAIPlayer_AfterAdd_ReturnsAI() {
+        var s = MakeSession(players: 2);
+        var ai = new RandomAI();
+        s.AddAIPlayer(ai);
+
+        s.GetAIPlayer(1).Should().BeSameAs(ai);
+        s.GetAIPlayer(0).Should().BeNull();
+    }
+
+    [Fact]
+    public void AddAIPlayer_Collision_SuffixesName() {
+        var s = MakeSession(players: 3);
+        s.AddAIPlayer(new RandomAI());
+        var second = s.AddAIPlayer(new RandomAI());
+
+        second.IsT0.Should().BeTrue();
+        second.AsT0.Value.CommandName.Should().Be("🤖 Randy2");
+    }
+
+    [Fact]
+    public void AddAIPlayer_AfterHumanJoin_ClaimsNextSlot() {
+        var s = MakeSession(players: 3);
+        s.Join("d2"); // claims slot 1
+
+        s.AddAIPlayer(new RandomAI());
+
+        s.AIPlayers.Should().ContainKey(2); // the AI claims slot 2 (after the human)
+        s.AIPlayers.Should().NotContainKey(1);
+    }
+
+    [Fact]
+    public void AddAIPlayer_GameFull_ReturnsError() {
+        var s = MakeSession(players: 2);
+        s.Join("d2"); // now full (creator + d2)
+
+        var result = s.AddAIPlayer(new RandomAI());
+
+        result.IsT1.Should().BeTrue();
+    }
+}
