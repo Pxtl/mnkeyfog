@@ -137,6 +137,41 @@ public sealed class GameSession {
         => _aiPlayers.TryGetValue(playerIndex, out var ai) ? ai : null;
 
     /// <summary>
+    /// Plays all pending AI turns (the AI players take their turns automatically).
+    /// Returns true if any AI turns were played.
+    /// </summary>
+    public bool PlayAITurns() {
+        var playedAny = false;
+        var guard = 0;
+        // Guard against infinite loops (e.g., an AI that keeps passing in a
+        // synchronous game).
+        while (guard++ < 100) {
+            var state = GameState;
+            if (state.IsGameOver) {
+                break;
+            }
+
+            var availablePlayers = state.PlayersState.PlayersAvailableForTurn.ToList();
+            if (availablePlayers.Count != 1) {
+                break; // not a single-player turn (synchronous game or no turn)
+            }
+
+            var player = availablePlayers[0];
+            if (!IsAIPlayer(player.Index)) {
+                break; // it's a human's turn
+            }
+
+            var ai = GetAIPlayer(player.Index)!;
+            // A fresh view each iteration: the view is a snapshot, and the
+            // move played below advances the underlying GameState.
+            var view = new GameView(state, player.Index);
+            ai.Attempt(view);
+            playedAny = true;
+        }
+        return playedAny;
+    }
+
+    /// <summary>
     /// Find the next player index (0..N) not yet claimed by a DID or an AI, or -1 when the game is
     /// full. Must be called under the <see cref="_playerByDid"/> lock.
     /// </summary>

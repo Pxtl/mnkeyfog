@@ -81,4 +81,30 @@ public class GameSessionAIPlayerTests {
 
         result.IsT1.Should().BeTrue();
     }
+
+    [Fact]
+    public void PlayAITurns_NotAITurn_ReturnsFalse() {
+        var s = MakeSession(players: 2);
+        s.AddAIPlayer(new RandomAI());
+
+        // It's the creator's turn (player 0), not the AI's turn.
+        s.PlayAITurns().Should().BeFalse();
+    }
+
+    [Fact]
+    public void PlayAITurns_PlaysAIMove() {
+        var s = MakeSession(players: 2);
+        s.AddAIPlayer(new RandomAI());
+
+        // The creator (player 0) makes a move, consuming their turn.
+        s.Attempt(0, new MNKAction(0, 0, 0));
+        s.GameState.ExecutePendingActions();
+
+        // Now it's the AI's turn (player 1).
+        s.PlayAITurns().Should().BeTrue();
+
+        // The AI (mark B, index 1) should have made a move.
+        s.GameState.Boards[0].AsSpaceEnumerable()
+            .Any(sp => sp.Space.MarkIndex == 1).Should().BeTrue();
+    }
 }
