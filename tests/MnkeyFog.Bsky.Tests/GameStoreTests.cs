@@ -209,6 +209,26 @@ public class GameStoreLoadPersistedTests {
         entry.Level.Should().Be(LogLevel.Error);
         entry.Message.Should().Contain("abc");
     }
+
+    [Fact]
+    public void LoadPersisted_RestoresAIPlayers() {
+        var persisted = new PersistedGameSession(
+            Code: "ai1",
+            ThreadKey: "at://thread",
+            CreatorId: "creator",
+            StartedAt: DateTimeOffset.UtcNow,
+            Players: [new PersistedPlayer("creator", 0)],
+            GameState: new GameState([new PlayerInfo("X"), new PlayerInfo("O")], GameStoreTestHelper.MakeTemplate(), isRandomPlayerOrder: false),
+            AIPlayers: [new PersistedAIPlayer(1, "RandomAI")]
+        );
+        var store = new InMemorySessionStore([persisted]);
+        var gameStore = new GameStore(store, new CapturingLogger());
+
+        gameStore.TryGetByCode("ai1", out var session).Should().BeTrue();
+        session!.AIPlayers.Count.Should().Be(1);
+        session.AIPlayers.Should().ContainKey(1);
+        session.IsAIPlayer(1).Should().BeTrue();
+    }
 }
 
 file sealed class InMemorySessionStore : IGameSessionStore {

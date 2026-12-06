@@ -284,7 +284,8 @@ public sealed class GameStore {
                     new TurnInterval(interval),
                     turnStartedAt,
                     persisted.Players.ToDictionary(p => p.Id, p => p.PlayerIndex, StringComparer.OrdinalIgnoreCase),
-                    persisted.GameState
+                    persisted.GameState,
+                    persisted.AIPlayers
                 );
                 if (!_sessions.TryAdd(session.Code, new ActiveSession(session.Code, session, null))) {
                     continue; // code already loaded: keep the first
@@ -313,7 +314,8 @@ public sealed class GameStore {
                 [.. session.PlayerDids.Select(kvp => new PersistedPlayer(kvp.Key, kvp.Value))],
                 session.GameState,
                 Interval: session.Interval.Value,
-                TurnStartedAt: session.TurnStartedAt
+                TurnStartedAt: session.TurnStartedAt,
+                [.. session.AIPlayers.Select(kvp => new PersistedAIPlayer(kvp.Key, kvp.Value.GetType().Name))]
             );
             _store.Save(persisted);
         } catch (IOException ex) {

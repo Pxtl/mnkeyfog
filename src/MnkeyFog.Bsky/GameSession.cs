@@ -3,6 +3,7 @@
 using MnkeyFog.Model;
 using MnkeyFog.Model.MNKGame;
 using MnkeyFog.Model.PlayerAIs;
+using MnkeyFog.Model.Server;
 using MnkeyFog.Model.Template;
 
 namespace MnkeyFog.Bsky;
@@ -66,7 +67,7 @@ public sealed class GameSession {
     }
 
     /// <summary>Restore a session from persisted state (crash recovery).</summary>
-    internal GameSession(string code, string uriKey, string creatorDid, DateTimeOffset startedAt, TurnInterval interval, DateTimeOffset turnStartedAt, IReadOnlyDictionary<string, int> playerDids, GameState gameState) {
+    internal GameSession(string code, string uriKey, string creatorDid, DateTimeOffset startedAt, TurnInterval interval, DateTimeOffset turnStartedAt, IReadOnlyDictionary<string, int> playerDids, GameState gameState, IReadOnlyList<PersistedAIPlayer>? aiPlayers = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         ArgumentException.ThrowIfNullOrWhiteSpace(uriKey);
         ArgumentException.ThrowIfNullOrWhiteSpace(creatorDid);
@@ -83,6 +84,10 @@ public sealed class GameSession {
 
         foreach (var (did, index) in playerDids) {
             _playerByDid[did] = index;
+        }
+
+        foreach (var (playerIndex, typeName) in aiPlayers ?? []) {
+            _aiPlayers[playerIndex] = PlayerAIFactory.Create(typeName);
         }
     }
 

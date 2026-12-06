@@ -107,4 +107,16 @@ public class GameSessionAIPlayerTests {
         s.GameState.Boards[0].AsSpaceEnumerable()
             .Any(sp => sp.Space.MarkIndex == 1).Should().BeTrue();
     }
+
+    [Fact]
+    public void PlayerAIFactory_CreateRandomAI() {
+        var ai = PlayerAIFactory.Create("RandomAI");
+        ai.Should().BeOfType<RandomAI>();
+    }
+
+    [Fact]
+    public void PlayerAIFactory_UnknownName_FallsBackToRandomAI() {
+        var ai = PlayerAIFactory.Create("UnknownAI");
+        ai.Should().BeOfType<RandomAI>();
+    }
 }
