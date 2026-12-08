@@ -18,5 +18,6 @@ public sealed record PersistedGameSession(
     List<PersistedPlayer> Players,
     GameState GameState,
     TimeSpan? Interval = null,
-    DateTimeOffset? TurnStartedAt = null
+    DateTimeOffset? TurnStartedAt = null,
+    List<PersistedAIPlayer>? AIPlayers = null
 );

@@ -146,7 +146,7 @@ The following items are fully approved and can be taken up immediately.
     be included when requesting metadata about the session... do we have a
     function for that besides !board?  Maybe in !list.
 
-- **Add AI player to games in Bsky**.  Depends on **ModelNamer for Players**
+- **Add AI player to games in Bsky** (IMPLEMENTED on `bsky-ai-player`, Inc1–4; see MEMORY.md).  Depends on **ModelNamer for Players**
   !addaiplayer command after a game has been created and slots are available.
   AI players do not have a "did" so handling them will be tricky it means that
   Bsky session players are a heterogeneous collection. Their commandnames
