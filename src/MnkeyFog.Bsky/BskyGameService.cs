@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using idunno.AtProto;
 using idunno.Bluesky;
 using Microsoft.Extensions.Logging;
+using MnkeyFog.Model.MNKGame;
 
 namespace MnkeyFog.Bsky;
 
@@ -243,14 +244,22 @@ public class BskyGameService : BskyBotService {
         int playerCount;
         if (commandArgs.Count > 1) {
             if (!int.TryParse(commandArgs[1], out playerCount)) {
-                await channel.RespondAsync($"'{commandArgs[1]}' is not a valid player count. Usage: !new [game] [players]");
+                await channel.RespondAsync($"'{commandArgs[1]}' is not a valid player count. Usage: !new [game] [players] [interval]");
                 return;
             }
         } else {
             playerCount = legalPlayerCounts.Min();
         }
 
-        var result = GameStore.CreateGame(uriKey, senderDid, playerCount, gameTemplate);
+        TurnInterval interval = TurnInterval.Default;
+        if (commandArgs.Count > 2) {
+            if (!TurnInterval.TryParse(commandArgs[2], out interval)) {
+                await channel.RespondAsync($"'{commandArgs[2]}' is not a valid turn interval. Usage: !new [game] [players] [interval]");
+                return;
+            }
+        }
+
+        var result = GameStore.CreateGame(uriKey, senderDid, playerCount, gameTemplate, interval);
         await result.Match(
             async created => {
                 // The creator's CommandName is their handle (typeable identity),
@@ -410,7 +419,7 @@ public class BskyGameService : BskyBotService {
         var resultText = result.GetResultText(session.GameState.PlayersState);
 
         if (session.GameState.PlayersState.IsRoundOver) {
-            session.GameState.EndRound(out _);
+            session.EndRound();
         }
 
         if (session.GameState.IsGameOver) {
@@ -490,7 +499,7 @@ public class BskyGameService : BskyBotService {
         }
 
         if (session.GameState.PlayersState.IsRoundOver) {
-            session.GameState.EndRound(out _);
+            session.EndRound();
         }
 
         // Public/DM channel response — for secret games this posts the
@@ -518,6 +527,104 @@ public class BskyGameService : BskyBotService {
         } else {
             GameStore.Save(session.Code);
         }
+    }
+    #endregion
+
+    #region turn timeouts
+    /// <inheritdoc/>
+    protected override async Task PollTimeoutsAsync(TimeSpan interval, CancellationToken cancellationToken) {
+        while (!cancellationToken.IsCancellationRequested) {
+            try {
+                await CheckAndApplyTurnTimeoutsAsync(cancellationToken: cancellationToken);
+            } catch (OperationCanceledException) {
+                throw;
+            } catch (Exception ex) {
+                Logger.LogWarning(ex, "Turn timeout check failed; will retry.");
+            }
+
+            await WaitForIntervalAsync(interval, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Applies the template's timeout action to every active game whose current
+    /// turn has exceeded its interval, then DMs the timed-out player(s) and
+    /// persists. <paramref name="now"/> defaults to <see cref="DateTimeOffset.UtcNow"/>
+    /// so tests can supply a fixed value.
+    /// </summary>
+    protected internal async Task CheckAndApplyTurnTimeoutsAsync(DateTimeOffset? now = null, CancellationToken cancellationToken = default) {
+        now ??= DateTimeOffset.UtcNow;
+        foreach (var session in GameStore.GetActiveSessions()) {
+            if (session.GameState.IsGameOver) {
+                continue;
+            }
+            if (now - session.TurnStartedAt < session.Interval.Value) {
+                continue;
+            }
+
+            await ApplyTurnTimeoutAsync(session, cancellationToken);
+        }
+    }
+
+    private async Task ApplyTurnTimeoutAsync(GameSession session, CancellationToken cancellationToken) {
+        var available = session.GameState.PlayersState.PlayersAvailableForTurn.ToList();
+        if (available.Count == 0) {
+            return;
+        }
+
+        var timeoutActionName = session.GameState.GameTemplate.TimeoutActionCommandName;
+        foreach (var player in available) {
+            if (timeoutActionName is null) {
+                session.Resign(player.Index);
+                continue;
+            }
+
+            var action = CreateTimeoutAction(session, player.Index, timeoutActionName);
+            if (action is not null) {
+                session.Attempt(player.Index, action);
+            }
+        }
+
+        if (!session.GameState.IsGameOver) {
+            session.MarkTurnStarted();
+        }
+
+        foreach (var player in available) {
+            var did = GetDidByIndex(session, player.Index);
+            if (did is null) {
+                continue;
+            }
+
+            var text = timeoutActionName is null
+                ? $"Your turn timed out in game {session.Code}. Resigning you from the game."
+                : $"Your turn timed out in game {session.Code}. Doing timeout action: {timeoutActionName}.";
+            await SendDmToPlayerAsync(did, text, cancellationToken);
+        }
+
+        GameStore.Save(session.Code);
+    }
+
+    /// <summary>
+    /// Creates the timeout action by finding the available simple action
+    /// factory whose <see cref="ModelName.CommandName"/> matches the template's
+    /// <c>TimeoutActionCommandName</c>. Returns null if no matching factory is
+    /// available.
+    /// </summary>
+    private static GameAction? CreateTimeoutAction(GameSession session, int playerIndex, string timeoutActionName)
+        => session.GameState.GameTemplate
+            .GetAvailableActions(session.GameState, playerIndex)
+            .OfType<GameActionFactoryForSimple>()
+            .SingleOrDefault(f => f.Name.CommandName == timeoutActionName)
+            ?.Create();
+
+    private static string? GetDidByIndex(GameSession session, int playerIndex) {
+        foreach (var (did, index) in session.PlayerDids) {
+            if (index == playerIndex) {
+                return did;
+            }
+        }
+
+        return null;
     }
     #endregion
 
@@ -573,7 +680,7 @@ public class BskyGameService : BskyBotService {
         return (null, tokens);
     }
 
-    internal static string FormatGameLine(GameSession session, string did, ModelNamer namer) {
+    internal static string FormatGameLine(GameSession session, string did, ModelNamer namer, DateTimeOffset? now = null) {
         var players = session.GameState.PlayersState;
         var playerIndex = session.GetPlayerIndex(did);
         var playerDisplay = playerIndex is not null
@@ -584,8 +691,12 @@ public class BskyGameService : BskyBotService {
             : playerIndex is not null && players.CanTakeTurn(playerIndex)
                 ? $"your turn (round {players.RoundIndex + 1}, move {playerIndex.Value + 1})"
                 : "in progress";
-        var elapsed = FormatElapsed(DateTimeOffset.UtcNow - session.StartedAt);
-        return $"[{session.Code}] {session.GameState.GameTemplate.CommandName} — {stateText}{playerDisplay}, started {elapsed}";
+        var nowResolved = now ?? DateTimeOffset.UtcNow;
+        var elapsed = FormatElapsed(nowResolved - session.StartedAt);
+        var turnInfo = session.GameState.IsGameOver
+            ? ""
+            : $", turn {TurnInterval.Format(nowResolved - session.TurnStartedAt)} / {session.Interval}";
+        return $"[{session.Code}] {session.GameState.GameTemplate.CommandName} — {stateText}{playerDisplay}{turnInfo}, started {elapsed}";
     }
 
     private static string FormatElapsed(TimeSpan span) {

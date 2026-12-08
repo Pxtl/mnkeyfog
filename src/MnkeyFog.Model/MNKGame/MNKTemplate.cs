@@ -48,6 +48,12 @@ public record MNKTemplate
     /// </summary>
     public override string DefaultActionCommandName => "space";
 
+    /// <summary>
+    /// A traditional MNK game has no pass action; on a turn-interval timeout
+    /// the player resigns (null timeout action).
+    /// </summary>
+    public override string? TimeoutActionCommandName => null;
+
     public bool IsKriegspiel { get; init; }
 
     [JsonProperty(TypeNameHandling = TypeNameHandling.Objects)]
