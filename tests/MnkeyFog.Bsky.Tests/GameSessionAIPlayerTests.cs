@@ -17,7 +17,7 @@ public class GameSessionAIPlayerTests {
         for (var i = 0; i < players; i++) {
             marks.Add(new PlayerInfo(((char)('A' + i)).ToString()));
         }
-        return new GameSession("G", "at://u", "creator", marks, PlainTemplate());
+        return new GameSession("G", "at://u", "creator", marks, PlainTemplate(), TurnInterval.Default);
     }
 
     [Fact]
