@@ -40,7 +40,7 @@ public class BskyGameService : BskyBotService {
         + "  !list                  — list the games you are in (DMs)\n"
         + "  !help                  — show this help\n"
         + "  !resign                — resign the game (concede to the other players)\n"
-        + "  !addaiplayer           — add a random AI player to the next open slot\n"
+        + "  !addaiplayer <1-6>     — add an AI player (difficulty 1-6: 1=Randy, 2=Clod, 3=Aster, 4=Eager, 5=Monty, 6=Carla) to the next open slot\n"
         + "Use g=<code> on any command to target a specific game (DMs): !play space 5 g=5F\n"
         + "In DMs the ! prefix is optional — just send '5' to play space 5 (your only game).";
 
@@ -211,7 +211,7 @@ public class BskyGameService : BskyBotService {
                 await HandleResignAsync(senderDid, explicitSessionCode, channel, cancellationToken, uriKey);
                 break;
             case "addaiplayer":
-                await HandleAddAIPlayerAsync(senderDid, explicitSessionCode, channel, cancellationToken, uriKey);
+                await HandleAddAIPlayerAsync(senderDid, explicitSessionCode, remaining, channel, cancellationToken, uriKey);
                 break;
             default:
                 await channel.RespondAsync($"Unknown command '!{command.Command}'. See !help.");
@@ -444,6 +444,7 @@ public class BskyGameService : BskyBotService {
     private async Task HandleAddAIPlayerAsync(
         string senderDid,
         string? explicitSessionCode,
+        IReadOnlyList<string> remaining,
         MessageChannel channel,
         CancellationToken cancellationToken,
         string? uriKey
@@ -454,8 +455,19 @@ public class BskyGameService : BskyBotService {
             return;
         }
 
-        // Add a random AI (the default) to the next unclaimed slot.
-        var result = session.AddAIPlayer(new RandomAI());
+        // The difficulty number (1–6) is the first remaining argument. It selects
+        // which AI level to add (1=Randy/Random ... 6=Carla).
+        if (remaining.Count == 0 || !int.TryParse(remaining[0], out var difficulty)
+            || difficulty is < PlayerAIFactory.MinDifficulty or > PlayerAIFactory.MaxDifficulty) {
+            await channel.RespondAsync(
+                $"Game [{session.Code}]\n" +
+                $"!addaiplayer takes a difficulty number {PlayerAIFactory.MinDifficulty}-{PlayerAIFactory.MaxDifficulty} " +
+                "(1=Randy, 2=Clod, 3=Aster, 4=Eager, 5=Monty, 6=Carla).");
+            return;
+        }
+
+        // Add the requested AI level to the next unclaimed slot.
+        var result = session.AddAIPlayer(PlayerAIFactory.CreateByDifficulty(difficulty));
         if (result.IsT1) {
             await channel.RespondAsync($"Game [{session.Code}]\n{result.AsT1.Message}");
             return;

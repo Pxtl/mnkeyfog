@@ -2,6 +2,7 @@
 
 using MnkeyFog.Model;
 using MnkeyFog.Model.MNKGame;
+using MnkeyFog.Model.PlayerAIs;
 using MnkeyFog.Model.Template;
 
 namespace MnkeyFog.Bsky.Tests;
@@ -302,16 +303,52 @@ public class BskyGameServiceTests {
     }
 
     [Fact]
-    public async Task AddAIPlayer_AddsAIRandomAI() {
+    public async Task AddAIPlayer_AddsAIByDifficulty() {
         var svc = new TestableGameService();
         var session = CreateGame(svc, "did:plc:p1", PlainTemplate());
 
-        await svc.TestHandleMessageAsync("did:plc:p1", "!addaiplayer", TestContext.Current.CancellationToken);
+        await svc.TestHandleMessageAsync("did:plc:p1", "!addaiplayer 1", TestContext.Current.CancellationToken);
 
         svc.TestedResponses.Should().Contain(r => r.Contains("Added AI player"));
         session.AIPlayers.Count.Should().Be(1);
         // The AI claims the next unclaimed slot (slot 1, after the creator at 0).
         session.AIPlayers.Should().ContainKey(1);
+        // Difficulty 1 is Randy (RandomAI).
+        session.GetAIPlayer(1).Should().BeOfType<RandomAI>();
+    }
+
+    [Fact]
+    public async Task AddAIPlayer_HigherDifficulty_CreatesThatLevel() {
+        var svc = new TestableGameService();
+        var session = CreateGame(svc, "did:plc:p1", PlainTemplate());
+
+        await svc.TestHandleMessageAsync("did:plc:p1", "!addaiplayer 6", TestContext.Current.CancellationToken);
+
+        session.AIPlayers.Should().ContainKey(1);
+        // Difficulty 6 is Carla.
+        session.GetAIPlayer(1).Should().BeOfType<CarlaAI>();
+    }
+
+    [Fact]
+    public async Task AddAIPlayer_NoDifficulty_ReturnsError() {
+        var svc = new TestableGameService();
+        var session = CreateGame(svc, "did:plc:p1", PlainTemplate());
+
+        await svc.TestHandleMessageAsync("did:plc:p1", "!addaiplayer", TestContext.Current.CancellationToken);
+
+        svc.TestedResponses.Should().Contain(r => r.Contains("difficulty number"));
+        session.AIPlayers.Count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AddAIPlayer_InvalidDifficulty_ReturnsError() {
+        var svc = new TestableGameService();
+        var session = CreateGame(svc, "did:plc:p1", PlainTemplate());
+
+        await svc.TestHandleMessageAsync("did:plc:p1", "!addaiplayer 99", TestContext.Current.CancellationToken);
+
+        svc.TestedResponses.Should().Contain(r => r.Contains("difficulty number"));
+        session.AIPlayers.Count.Should().Be(0);
     }
 
     [Fact]
@@ -322,7 +359,7 @@ public class BskyGameServiceTests {
         svc.Store.JoinGame(session.Code, "did:plc:p2");
         // Now full (creator + p2).
 
-        await svc.TestHandleMessageAsync("did:plc:p1", "!addaiplayer", TestContext.Current.CancellationToken);
+        await svc.TestHandleMessageAsync("did:plc:p1", "!addaiplayer 1", TestContext.Current.CancellationToken);
 
         svc.TestedResponses.Should().Contain(r => r.Contains("full"));
         session.AIPlayers.Count.Should().Be(0);

@@ -115,8 +115,33 @@ public class GameSessionAIPlayerTests {
     }
 
     [Fact]
+    public void PlayerAIFactory_CreateAllLevels() {
+        PlayerAIFactory.Create("ClodAI").Should().BeOfType<ClodAI>();
+        PlayerAIFactory.Create("AsterAI").Should().BeOfType<AsterAI>();
+        PlayerAIFactory.Create("EagerAI").Should().BeOfType<EagerAI>();
+        PlayerAIFactory.Create("MontyAI").Should().BeOfType<MontyAI>();
+        PlayerAIFactory.Create("CarlaAI").Should().BeOfType<CarlaAI>();
+    }
+
+    [Fact]
     public void PlayerAIFactory_UnknownName_FallsBackToRandomAI() {
         var ai = PlayerAIFactory.Create("UnknownAI");
         ai.Should().BeOfType<RandomAI>();
+    }
+
+    [Fact]
+    public void PlayerAIFactory_CreateByDifficulty_AllLevels() {
+        PlayerAIFactory.CreateByDifficulty(1).Should().BeOfType<RandomAI>();
+        PlayerAIFactory.CreateByDifficulty(2).Should().BeOfType<ClodAI>();
+        PlayerAIFactory.CreateByDifficulty(3).Should().BeOfType<AsterAI>();
+        PlayerAIFactory.CreateByDifficulty(4).Should().BeOfType<EagerAI>();
+        PlayerAIFactory.CreateByDifficulty(5).Should().BeOfType<MontyAI>();
+        PlayerAIFactory.CreateByDifficulty(6).Should().BeOfType<CarlaAI>();
+    }
+
+    [Fact]
+    public void PlayerAIFactory_CreateByDifficulty_Invalid_Throws() {
+        Assert.Throws<ArgumentOutOfRangeException>(() => PlayerAIFactory.CreateByDifficulty(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => PlayerAIFactory.CreateByDifficulty(7));
     }
 }
