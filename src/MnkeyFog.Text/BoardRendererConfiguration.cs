@@ -11,7 +11,9 @@ public record class BoardRendererConfiguration {
         char? leftIntersection, char? middleIntersection, char? rightIntersection,
         char? bottomLeftCorner, char? bottomIntersection, char? bottomRightCorner,
         string emptyBoardLeader, string doneBoardLeader, Func<string, string> boardNameMappingToBoardLeader,
-        bool showRowColumnLabels = false
+        bool showRowColumnLabels = false,
+        char padChar = ' ',
+        int? cellRowSeparatorWidth = null
     ) {
         CellWidth = cellWidth;
         CellColumnSeparatorChar = cellColumnSeparator;
@@ -29,6 +31,8 @@ public record class BoardRendererConfiguration {
         DoneBoardLeader = doneBoardLeader;
         BoardNameMappingToBoardLeader = boardNameMappingToBoardLeader;
         ShowRowColumnLabels = showRowColumnLabels;
+        PadChar = padChar;
+        CellRowSeparatorWidth = cellRowSeparatorWidth ?? cellWidth;
     }
     #endregion
 
@@ -49,6 +53,19 @@ public record class BoardRendererConfiguration {
     public string DoneBoardLeader { get; }
     public Func<string, string> BoardNameMappingToBoardLeader { get; }
     public bool ShowRowColumnLabels { get; }
+    /// <summary>
+    /// The character used to pad cell bodies out to <see cref="CellWidth"/>.
+    /// Defaults to a regular space; emoji mode uses a fullwidth space so an
+    /// empty cell occupies the same display columns as a fullwidth mark.
+    /// </summary>
+    public char PadChar { get; }
+    /// <summary>
+    /// The number of separator characters in a row separator, which should equal
+    /// the display column width of a single cell. Defaults to <see cref="CellWidth"/>
+    /// (regular characters), but emoji mode uses fullwidth cells (2 display
+    /// columns each) so it is 2.
+    /// </summary>
+    public int CellRowSeparatorWidth { get; }
     #endregion
 
     private readonly string FinalFailoverString = " ";
@@ -169,7 +186,7 @@ public record class BoardRendererConfiguration {
     [JsonIgnore]
     public string CellRowSeparator
     => HasRowSeparators
-        ? new string(CellRowSeparatorChar ?? FinalFailoverString[0], CellWidth)
+        ? new string(CellRowSeparatorChar ?? FinalFailoverString[0], CellRowSeparatorWidth)
         : "";
 
     [JsonIgnore]
@@ -220,5 +237,21 @@ public record class BoardRendererConfiguration {
         null, '┼', null,
         null, null, null,
         "  ", " ✓", boardName => boardName.PadLeft(2)
+    );
+
+    /// <summary>
+    /// The emoji-mode configuration: one-character fullwidth cells, no borders,
+    /// and a fullwidth-space pad character so an empty cell occupies the same
+    /// display columns as a mark.
+    /// </summary>
+    public static BoardRendererConfiguration Emoji { get; } = new BoardRendererConfiguration(
+        cellWidth: 1,
+        cellColumnSeparator: null, cellRowSeparator: null,
+        topLeftCorner: null, topIntersection: null, topRightCorner: null,
+        leftIntersection: null, middleIntersection: null, rightIntersection: null,
+        bottomLeftCorner: null, bottomIntersection: null, bottomRightCorner: null,
+        emptyBoardLeader: "", doneBoardLeader: "", boardName => boardName,
+        showRowColumnLabels: true,
+        padChar: '\u3000'
     );
 }

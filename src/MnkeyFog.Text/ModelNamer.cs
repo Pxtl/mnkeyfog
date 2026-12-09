@@ -3,6 +3,7 @@ namespace MnkeyFog.Text;
 using System.Text.RegularExpressions;
 using OneOf;
 using OneOf.Types;
+using System.Globalization;
 
 /// <summary>
 /// Names model entities (players, boards, spaces) for the text interface.
@@ -67,6 +68,25 @@ public class ModelNamer {
         ArgumentNullException.ThrowIfNull(columnModelNames);
         ArgumentNullException.ThrowIfNull(rowModelNames);
         _boardModelNames = boardModelNames.ToList();
+        _columnModelNames = columnModelNames.ToList();
+        _rowModelNames = rowModelNames.ToList();
+        _playerMarks = playerMarks?.ToList();
+    }
+
+    /// <summary>
+    /// A namer with pre-provided column and row names; board names use the
+    /// default numbering (board <c>i</c> is <c>i + 1</c>). Each list must have at
+    /// least as many entries as there are columns/rows, or else rendering beyond
+    /// its length throws.
+    /// </summary>
+    public ModelNamer(
+        IEnumerable<ModelName> columnModelNames,
+        IEnumerable<ModelName> rowModelNames,
+        IEnumerable<string>? playerMarks = null
+    ) {
+        ArgumentNullException.ThrowIfNull(columnModelNames);
+        ArgumentNullException.ThrowIfNull(rowModelNames);
+        _boardModelNames = null;
         _columnModelNames = columnModelNames.ToList();
         _rowModelNames = rowModelNames.ToList();
         _playerMarks = playerMarks?.ToList();
@@ -318,11 +338,66 @@ public class ModelNamer {
         ) {
             return SpaceCommandName(gameView, boardIndex, col, row);
         } else if (spaceView.MarkIndex is null) {
-            return Space.EmptyMarkString;
+            return string.Empty;
         } else if (spaceView.MarkIndex == Space.ImpasseMarkIndex) {
             return Space.ImpasseChar.ToString();
         } else {
             return GetPlayerMark(spaceView.MarkIndex.Value, gameView.PlayersState);
         }
+    }
+
+    private static readonly List<ModelName> EmojiColumnNames = BuildEmojiColumnNames();
+    private static readonly List<ModelName> EmojiRowNames = BuildEmojiRowNames();
+    private static readonly string[] EmojiPlayerMarks = [
+        "\u274E",        // ❎
+        "\u2B55",        // ⭕
+        "\U0001F4A0",    // 💠
+        "\u2B50",        // ⭐
+        "\U0001F533",    // 🔳
+        "\U0001F536",    // 🔶
+        "\u2747\uFE0F",  // ❇️
+        "\U0001F300",    // 🌀
+        "\U0001F7E3",    // 🟣
+        "\U0001FA77",    // 🩷
+        "\U0001F6D1",    // 🛑
+        "\U0001F7EB",    // 🟫
+        "\u2734\uFE0F",  // ✴️
+        "\U0001F518",    // 🔘
+        "\U0001F4A7",    // 💧
+        "\U0001F9FF"     // 🧿
+    ];
+
+    /// <summary>
+    /// The emoji-mode namer: column labels are keycap numbers (0–9 as keycaps,
+    /// 10 as keycap-ten, 11–14 as circled numbers), row labels are fullwidth
+    /// letters (Ａ–Ｏ), and player marks are a fixed emoji sequence. Board names
+    /// use the default numbering.
+    /// </summary>
+    public static ModelNamer Emoji { get; } = new ModelNamer(
+        columnModelNames: EmojiColumnNames,
+        rowModelNames: EmojiRowNames,
+        playerMarks: EmojiPlayerMarks
+    );
+
+    private static List<ModelName> BuildEmojiColumnNames() {
+        var names = new List<ModelName>();
+        for (var i = 0; i <= 9; i += 1) {
+            names.Add(new ModelName(i.ToString(CultureInfo.InvariantCulture), $"{(char)('0' + i)}\uFE0F\u20E3"));
+        }
+        names.Add(new ModelName("10", "\U0001F51F"));
+        for (var i = 11; i <= 14; i += 1) {
+            names.Add(new ModelName(i.ToString(CultureInfo.InvariantCulture), $"{(char)(0x246A + (i - 11))}"));
+        }
+        return names;
+    }
+
+    private static List<ModelName> BuildEmojiRowNames() {
+        var names = new List<ModelName>();
+        for (var i = 0; i <= 14; i += 1) {
+            var letter = (char)('A' + i);
+            var fullwidth = (char)(0xFF21 + i);
+            names.Add(new ModelName(letter.ToString(), $"{fullwidth}"));
+        }
+        return names;
     }
 }

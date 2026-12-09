@@ -285,7 +285,7 @@ public class BoardRenderer {
                     doShowSpaceCommandName: doShowSpaceCommandName,
                     doShowBoardName: doShowBoardName
                 );
-                DrawSpaceBody(body, Configuration.CellWidth, sb);
+                DrawSpaceBody(body, Configuration.CellWidth, Configuration.PadChar, sb);
             }
             if (Configuration.HasRightBorder) {
                 sb.Append(Configuration.CellColumnSeparator);
@@ -326,9 +326,14 @@ public class BoardRenderer {
         );
     }
 
-    private static void DrawSpaceBody(string body, int cellWidth, StringBuilder sb) {
-        body = body.PadLeft(cellWidth / 2 + 1);
-        body = body.PadRight(cellWidth);
+    private static void DrawSpaceBody(string body, int cellWidth, char padChar, StringBuilder sb) {
+        var leftWidth = cellWidth / 2 + 1;
+        if (body.Length < leftWidth) {
+            body = new string(padChar, leftWidth - body.Length) + body;
+        }
+        if (body.Length < cellWidth) {
+            body = body + new string(padChar, cellWidth - body.Length);
+        }
         sb.Append(body);
     }
 

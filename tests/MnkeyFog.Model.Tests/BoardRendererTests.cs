@@ -606,5 +606,28 @@ public class BoardRendererTests {
 
         actual.TrimEnd().Should().Be(expected);
     }
+
+    [Fact]
+    public void DrawBoards_EmojiMode_15x15_SingleBoard_UseFullwidthSpaces() {
+        var boardBuilder = MNKBoardRuleset.CreateBoardBuilder(15, 15);
+        var state = new GameState(
+            (new[] { 'X', 'O' }).ToPlayersArray(),
+            new MNKTemplate([boardBuilder], isSynchronousMode: false, isKriegspiel: false),
+            isRandomPlayerOrder: false
+        );
+        var gameView = new GameView(state, 0);
+        var actual = new BoardRenderer(ModelNamer.Emoji, BoardRendererConfiguration.Emoji)
+            .DrawBoards(gameView, doShowSpaceCommandName: false, maxRenderWidth: int.MaxValue);
+        var lines = actual.Split('\n');
+        // Header row: fullwidth corner + 15 column labels (keycaps, keycap-ten, circled numbers)
+        lines[0].Should().StartWith("\u3000");
+        lines[0].Should().Contain("\U0001F51F"); // keycap ten
+        lines[0].Should().Contain("\u246A");     // circled 11
+        // Data rows: fullwidth row label + 15 fullwidth spaces (empty cells)
+        lines[1].Should().StartWith("\uFF21");   // fullwidth A
+        lines[1].Should().Contain("\u3000");     // fullwidth space for empty cells
+        lines[1].Should().NotContain(" ");       // no regular spaces
+        lines[15].Should().StartWith("\uFF2F");  // fullwidth O
+    }
 }
 #pragma warning restore IDE0027 // Simplify nested expression
