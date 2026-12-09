@@ -8,9 +8,9 @@ namespace MnkeyFog.Text;
 /// </summary>
 public class BoardRenderer {
     private enum RowKind {
-        SpaceLabeled,
-        RowColumnLabeledHeader,
-        RowColumnLabeledData
+        SpaceLabelled,
+        HeaderLabelledHeader,
+        HeaderLabelledData
     }
 
     #region constructors
@@ -38,8 +38,8 @@ public class BoardRenderer {
 
     public string DrawBoards(GameView gameView, bool doShowSpaceCommandName, int maxRenderWidth = int.MaxValue) {
         return Configuration.ShowRowColumnLabels
-            ? DrawRowColumnLabeledBoards(gameView, maxRenderWidth)
-            : DrawSpaceLabeledBoards(gameView, maxRenderWidth, doShowSpaceCommandName);
+            ? DrawHeaderLabelledBoards(gameView, maxRenderWidth)
+            : DrawSpaceLabelledBoards(gameView, maxRenderWidth, doShowSpaceCommandName);
     }
 
     public int GetBoardRenderWidth(BoardView board) => GetBoardRenderWidth(board.ColumnCount, hasLeader: true);
@@ -52,7 +52,7 @@ public class BoardRenderer {
             + (hasLeader ? 2 : 0);
     }
 
-    private string DrawSpaceLabeledBoards(GameView gameView, int maxRenderWidth, bool doShowSpaceCommandName) {
+    private string DrawSpaceLabelledBoards(GameView gameView, int maxRenderWidth, bool doShowSpaceCommandName) {
         bool doShowBoardNameForAllBoards = gameView.BoardsCount > 1;
         var maxRowCount = gameView.Boards.Max(b => b.RowCount);
         var sb = new StringBuilder();
@@ -99,7 +99,7 @@ public class BoardRenderer {
                     row,
                     maxRenderWidth,
                     sb,
-                    RowKind.SpaceLabeled,
+                    RowKind.SpaceLabelled,
                     doShowBoardName: doShowBoardName,
                     doShowSpaceCommandName: doShowSpaceCommandName
                 );
@@ -126,7 +126,7 @@ public class BoardRenderer {
         return sb.ToString();
     }
 
-    private string DrawRowColumnLabeledBoards(GameView gameView, int maxRenderWidth) {
+    private string DrawHeaderLabelledBoards(GameView gameView, int maxRenderWidth) {
         bool doShowBoardNameForAllBoards = gameView.BoardsCount > 1;
         var maxRowCount = gameView.Boards.Max(b => b.RowCount);
         var sb = new StringBuilder();
@@ -157,7 +157,7 @@ public class BoardRenderer {
                 0,
                 maxRenderWidth,
                 sb,
-                RowKind.RowColumnLabeledHeader,
+                RowKind.HeaderLabelledHeader,
                 doShowBoardName: doShowBoardName,
                 doShowSpaceCommandName: false
             );
@@ -184,7 +184,7 @@ public class BoardRenderer {
                     row,
                     maxRenderWidth,
                     sb,
-                    RowKind.RowColumnLabeledData,
+                    RowKind.HeaderLabelledData,
                     doShowBoardName: false,
                     doShowSpaceCommandName: false
                 );
@@ -255,7 +255,7 @@ public class BoardRenderer {
         bool doShowBoardName,
         bool doShowSpaceCommandName
     ) {
-        var isRowColumnMode = rowKind != RowKind.SpaceLabeled;
+        var isRowColumnMode = rowKind != RowKind.SpaceLabelled;
         var boardIndex = startBoardIndex;
         for (; boardIndex < gameView.BoardsCount; boardIndex += 1) {
             var board = gameView.GetBoardViewByIndex(boardIndex);
@@ -306,11 +306,11 @@ public class BoardRenderer {
     ) {
         var board = gameView.GetBoardViewByIndex(boardIndex);
         return rowKind switch {
-            RowKind.SpaceLabeled => ModelNamer.GetSpaceBody(gameView, boardIndex, cellIndex, rowIndex, doShowSpaceCommandName),
-            RowKind.RowColumnLabeledHeader => cellIndex == 0
+            RowKind.SpaceLabelled => ModelNamer.GetSpaceBody(gameView, boardIndex, cellIndex, rowIndex, doShowSpaceCommandName),
+            RowKind.HeaderLabelledHeader => cellIndex == 0
                 ? (doShowBoardName ? ModelNamer.GetBoardModelName(boardIndex).DisplayName : string.Empty)
                 : ModelNamer.GetColumnModelName((sbyte)(cellIndex - 1), board.ColumnCount).DisplayName,
-            RowKind.RowColumnLabeledData => cellIndex == 0
+            RowKind.HeaderLabelledData => cellIndex == 0
                 ? ModelNamer.GetRowModelName(rowIndex, board.RowCount).DisplayName
                 : ModelNamer.GetSpaceBody(gameView, boardIndex, (sbyte)(cellIndex - 1), rowIndex, doShowSpaceCommandName: false),
             _ => throw new ArgumentOutOfRangeException(nameof(rowKind))
