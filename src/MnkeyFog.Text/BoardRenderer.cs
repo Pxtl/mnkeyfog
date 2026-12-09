@@ -285,6 +285,9 @@ public class BoardRenderer {
                     doShowSpaceCommandName: doShowSpaceCommandName,
                     doShowBoardName: doShowBoardName
                 );
+                if (rowKind == RowKind.RowColumnLabeledData && body.Length == 0 && Configuration.EmptyCell.Length > 0) {
+                    body = Configuration.EmptyCell;
+                }
                 DrawSpaceBody(body, Configuration.CellWidth, Configuration.PadChar, sb);
             }
             if (Configuration.HasRightBorder) {

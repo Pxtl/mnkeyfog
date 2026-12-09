@@ -13,7 +13,8 @@ public record class BoardRendererConfiguration {
         string emptyBoardLeader, string doneBoardLeader, Func<string, string> boardNameMappingToBoardLeader,
         bool showRowColumnLabels = false,
         char padChar = ' ',
-        int? cellRowSeparatorWidth = null
+        int? cellRowSeparatorWidth = null,
+        string emptyCell = ""
     ) {
         CellWidth = cellWidth;
         CellColumnSeparatorChar = cellColumnSeparator;
@@ -33,6 +34,7 @@ public record class BoardRendererConfiguration {
         ShowRowColumnLabels = showRowColumnLabels;
         PadChar = padChar;
         CellRowSeparatorWidth = cellRowSeparatorWidth ?? cellWidth;
+        EmptyCell = emptyCell;
     }
     #endregion
 
@@ -66,6 +68,12 @@ public record class BoardRendererConfiguration {
     /// columns each) so it is 2.
     /// </summary>
     public int CellRowSeparatorWidth { get; }
+    /// <summary>
+    /// The body string drawn in an empty cell. Defaults to empty (the cell is
+    /// padded with <see cref="PadChar"/>); emoji mode uses a small black square
+    /// (\u25AA\uFE0F) so empty cells are visually distinct.
+    /// </summary>
+    public string EmptyCell { get; }
     #endregion
 
     private readonly string FinalFailoverString = " ";
@@ -252,6 +260,7 @@ public record class BoardRendererConfiguration {
         bottomLeftCorner: null, bottomIntersection: null, bottomRightCorner: null,
         emptyBoardLeader: "", doneBoardLeader: "", boardName => boardName,
         showRowColumnLabels: true,
-        padChar: '\u3000'
+        padChar: '\u3000',
+        emptyCell: "\u25AA\uFE0F"
     );
 }

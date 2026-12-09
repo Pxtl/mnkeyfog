@@ -623,11 +623,11 @@ public class BoardRendererTests {
         lines[0].Should().StartWith("\u3000");
         lines[0].Should().Contain("\U0001F51F"); // keycap ten
         lines[0].Should().Contain("\u246A");     // circled 11
-        // Data rows: fullwidth row label + 15 fullwidth spaces (empty cells)
-        lines[1].Should().StartWith("\uFF21");   // fullwidth A
-        lines[1].Should().Contain("\u3000");     // fullwidth space for empty cells
-        lines[1].Should().NotContain(" ");       // no regular spaces
-        lines[15].Should().StartWith("\uFF2F");  // fullwidth O
+        // Data rows: fullwidth row label + small black squares (empty cells)
+        lines[1].Should().StartWith("\uFF21");       // fullwidth A
+        lines[1].Should().Contain("\u25AA\uFE0F");   // small black square for empty cells
+        lines[1].Should().NotContain(" ");           // no regular spaces
+        lines[15].Should().StartWith("\uFF2F");      // fullwidth O
     }
 }
 #pragma warning restore IDE0027 // Simplify nested expression
