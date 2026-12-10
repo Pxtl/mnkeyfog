@@ -629,5 +629,51 @@ public class BoardRendererTests {
         lines[1].Should().NotContain(" ");           // no regular spaces
         lines[15].Should().StartWith("\uFF2F");      // fullwidth O
     }
+
+    [Fact]
+    public void DrawBoards_EmojiMode_3x3_SingleBoard_Borderless_LooksAsExpected() {
+        var boardBuilder = MNKBoardRuleset.CreateBoardBuilder(3, 3);
+        var state = new GameState(
+            (new[] { 'X', 'O' }).ToPlayersArray(),
+            new MNKTemplate([boardBuilder], isSynchronousMode: false, isKriegspiel: false),
+            isRandomPlayerOrder: false
+        );
+        var gameView = new GameView(state, 0);
+        var actual = new BoardRenderer(ModelNamer.Emoji, BoardRendererConfiguration.Emoji)
+            .DrawBoards(gameView, doShowSpaceCommandName: false, maxRenderWidth: int.MaxValue);
+        var expected = @"
+　0️⃣1️⃣2️⃣
+Ａ▪️▪️▪️
+Ｂ▪️▪️▪️
+Ｃ▪️▪️▪️
+"
+            .NormalizeString()
+            .RemoveStartingBreak();
+        actual.TrimEnd().Should().Be(expected);
+    }
+
+    [Fact]
+    public void DrawBoards_EmojiMode_5x5_SingleBoard_Borderless_LooksAsExpected() {
+        var boardBuilder = MNKBoardRuleset.CreateBoardBuilder(5, 5);
+        var state = new GameState(
+            (new[] { 'X', 'O' }).ToPlayersArray(),
+            new MNKTemplate([boardBuilder], isSynchronousMode: false, isKriegspiel: false),
+            isRandomPlayerOrder: false
+        );
+        var gameView = new GameView(state, 0);
+        var actual = new BoardRenderer(ModelNamer.Emoji, BoardRendererConfiguration.Emoji)
+            .DrawBoards(gameView, doShowSpaceCommandName: false, maxRenderWidth: int.MaxValue);
+        var expected = @"
+　0️⃣1️⃣2️⃣3️⃣4️⃣
+Ａ▪️▪️▪️▪️▪️
+Ｂ▪️▪️▪️▪️▪️
+Ｃ▪️▪️▪️▪️▪️
+Ｄ▪️▪️▪️▪️▪️
+Ｅ▪️▪️▪️▪️▪️
+"
+            .NormalizeString()
+            .RemoveStartingBreak();
+        actual.TrimEnd().Should().Be(expected);
+    }
 }
 #pragma warning restore IDE0027 // Simplify nested expression

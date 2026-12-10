@@ -12,9 +12,8 @@ public record class BoardRendererConfiguration {
         char? bottomLeftCorner, char? bottomIntersection, char? bottomRightCorner,
         string emptyBoardLeader, string doneBoardLeader, Func<string, string> boardNameMappingToBoardLeader,
         bool showRowColumnLabels = false,
-        char padChar = ' ',
-        int? cellRowSeparatorWidth = null,
-        string emptyCell = ""
+        string rowHeaderPad = " ",
+        string boardSpacePad = " "
     ) {
         CellWidth = cellWidth;
         CellColumnSeparatorChar = cellColumnSeparator;
@@ -32,9 +31,8 @@ public record class BoardRendererConfiguration {
         DoneBoardLeader = doneBoardLeader;
         BoardNameMappingToBoardLeader = boardNameMappingToBoardLeader;
         ShowRowColumnLabels = showRowColumnLabels;
-        PadChar = padChar;
-        CellRowSeparatorWidth = cellRowSeparatorWidth ?? cellWidth;
-        EmptyCell = emptyCell;
+        RowHeaderPad = rowHeaderPad;
+        BoardSpacePad = boardSpacePad;
     }
     #endregion
 
@@ -56,24 +54,19 @@ public record class BoardRendererConfiguration {
     public Func<string, string> BoardNameMappingToBoardLeader { get; }
     public bool ShowRowColumnLabels { get; }
     /// <summary>
-    /// The character used to pad cell bodies out to <see cref="CellWidth"/>.
-    /// Defaults to a regular space; emoji mode uses a fullwidth space so an
-    /// empty cell occupies the same display columns as a fullwidth mark.
+    /// The pad used for the first column (the row-header / corner column),
+    /// which in emoji mode is fullwidth. Defaults to a regular space. Emoji mode
+    /// uses a fullwidth space (\u3000) so an empty cell in this column occupies
+    /// the same display columns as the fullwidth row labels.
     /// </summary>
-    public char PadChar { get; }
+    public string RowHeaderPad { get; }
     /// <summary>
-    /// The number of separator characters in a row separator, which should equal
-    /// the display column width of a single cell. Defaults to <see cref="CellWidth"/>
-    /// (regular characters), but emoji mode uses fullwidth cells (2 display
-    /// columns each) so it is 2.
+    /// The pad used for board-space columns and column headers (cellIndex &gt; 0),
+    /// which in emoji mode are emoji. Defaults to a regular space. Emoji mode
+    /// uses a small black square (\u25AA\uFE0F) so an empty cell in these columns
+    /// occupies the same display columns as the emoji marks and column headers.
     /// </summary>
-    public int CellRowSeparatorWidth { get; }
-    /// <summary>
-    /// The body string drawn in an empty cell. Defaults to empty (the cell is
-    /// padded with <see cref="PadChar"/>); emoji mode uses a small black square
-    /// (\u25AA\uFE0F) so empty cells are visually distinct.
-    /// </summary>
-    public string EmptyCell { get; }
+    public string BoardSpacePad { get; }
     #endregion
 
     private readonly string FinalFailoverString = " ";
@@ -194,7 +187,7 @@ public record class BoardRendererConfiguration {
     [JsonIgnore]
     public string CellRowSeparator
     => HasRowSeparators
-        ? new string(CellRowSeparatorChar ?? FinalFailoverString[0], CellRowSeparatorWidth)
+        ? new string(CellRowSeparatorChar ?? FinalFailoverString[0], CellWidth)
         : "";
 
     [JsonIgnore]
@@ -260,7 +253,7 @@ public record class BoardRendererConfiguration {
         bottomLeftCorner: null, bottomIntersection: null, bottomRightCorner: null,
         emptyBoardLeader: "", doneBoardLeader: "", boardName => boardName,
         showRowColumnLabels: true,
-        padChar: '\u3000',
-        emptyCell: "\u25AA\uFE0F"
+        rowHeaderPad: "\u3000",
+        boardSpacePad: "\u25AA\uFE0F"
     );
 }

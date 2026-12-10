@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace MnkeyFog.Text;
@@ -8,9 +9,9 @@ namespace MnkeyFog.Text;
 /// </summary>
 public class BoardRenderer {
     private enum RowKind {
-        SpaceLabeled,
-        RowColumnLabeledHeader,
-        RowColumnLabeledData
+        SpaceLabelled,
+        HeaderLabelledHeader,
+        HeaderLabelledData
     }
 
     #region constructors
@@ -38,8 +39,8 @@ public class BoardRenderer {
 
     public string DrawBoards(GameView gameView, bool doShowSpaceCommandName, int maxRenderWidth = int.MaxValue) {
         return Configuration.ShowRowColumnLabels
-            ? DrawRowColumnLabeledBoards(gameView, maxRenderWidth)
-            : DrawSpaceLabeledBoards(gameView, maxRenderWidth, doShowSpaceCommandName);
+            ? DrawHeaderLabelledBoards(gameView, maxRenderWidth)
+            : DrawSpaceLabelledBoards(gameView, maxRenderWidth, doShowSpaceCommandName);
     }
 
     public int GetBoardRenderWidth(BoardView board) => GetBoardRenderWidth(board.ColumnCount, hasLeader: true);
@@ -52,7 +53,7 @@ public class BoardRenderer {
             + (hasLeader ? 2 : 0);
     }
 
-    private string DrawSpaceLabeledBoards(GameView gameView, int maxRenderWidth, bool doShowSpaceCommandName) {
+    private string DrawSpaceLabelledBoards(GameView gameView, int maxRenderWidth, bool doShowSpaceCommandName) {
         bool doShowBoardNameForAllBoards = gameView.BoardsCount > 1;
         var maxRowCount = gameView.Boards.Max(b => b.RowCount);
         var sb = new StringBuilder();
@@ -99,7 +100,7 @@ public class BoardRenderer {
                     row,
                     maxRenderWidth,
                     sb,
-                    RowKind.SpaceLabeled,
+                    RowKind.SpaceLabelled,
                     doShowBoardName: doShowBoardName,
                     doShowSpaceCommandName: doShowSpaceCommandName
                 );
@@ -126,7 +127,7 @@ public class BoardRenderer {
         return sb.ToString();
     }
 
-    private string DrawRowColumnLabeledBoards(GameView gameView, int maxRenderWidth) {
+    private string DrawHeaderLabelledBoards(GameView gameView, int maxRenderWidth) {
         bool doShowBoardNameForAllBoards = gameView.BoardsCount > 1;
         var maxRowCount = gameView.Boards.Max(b => b.RowCount);
         var sb = new StringBuilder();
@@ -157,7 +158,7 @@ public class BoardRenderer {
                 0,
                 maxRenderWidth,
                 sb,
-                RowKind.RowColumnLabeledHeader,
+                RowKind.HeaderLabelledHeader,
                 doShowBoardName: doShowBoardName,
                 doShowSpaceCommandName: false
             );
@@ -184,7 +185,7 @@ public class BoardRenderer {
                     row,
                     maxRenderWidth,
                     sb,
-                    RowKind.RowColumnLabeledData,
+                    RowKind.HeaderLabelledData,
                     doShowBoardName: false,
                     doShowSpaceCommandName: false
                 );
@@ -255,7 +256,7 @@ public class BoardRenderer {
         bool doShowBoardName,
         bool doShowSpaceCommandName
     ) {
-        var isRowColumnMode = rowKind != RowKind.SpaceLabeled;
+        var isRowColumnMode = rowKind != RowKind.SpaceLabelled;
         var boardIndex = startBoardIndex;
         for (; boardIndex < gameView.BoardsCount; boardIndex += 1) {
             var board = gameView.GetBoardViewByIndex(boardIndex);
@@ -285,10 +286,8 @@ public class BoardRenderer {
                     doShowSpaceCommandName: doShowSpaceCommandName,
                     doShowBoardName: doShowBoardName
                 );
-                if (rowKind == RowKind.RowColumnLabeledData && body.Length == 0 && Configuration.EmptyCell.Length > 0) {
-                    body = Configuration.EmptyCell;
-                }
-                DrawSpaceBody(body, Configuration.CellWidth, Configuration.PadChar, sb);
+                var pad = cell == 0 ? Configuration.RowHeaderPad : Configuration.BoardSpacePad;
+                DrawSpaceBody(body, Configuration.CellWidth, pad, sb);
             }
             if (Configuration.HasRightBorder) {
                 sb.Append(Configuration.CellColumnSeparator);
@@ -309,11 +308,11 @@ public class BoardRenderer {
     ) {
         var board = gameView.GetBoardViewByIndex(boardIndex);
         return rowKind switch {
-            RowKind.SpaceLabeled => ModelNamer.GetSpaceBody(gameView, boardIndex, cellIndex, rowIndex, doShowSpaceCommandName),
-            RowKind.RowColumnLabeledHeader => cellIndex == 0
+            RowKind.SpaceLabelled => ModelNamer.GetSpaceBody(gameView, boardIndex, cellIndex, rowIndex, doShowSpaceCommandName),
+            RowKind.HeaderLabelledHeader => cellIndex == 0
                 ? (doShowBoardName ? ModelNamer.GetBoardModelName(boardIndex).DisplayName : string.Empty)
                 : ModelNamer.GetColumnModelName((sbyte)(cellIndex - 1), board.ColumnCount).DisplayName,
-            RowKind.RowColumnLabeledData => cellIndex == 0
+            RowKind.HeaderLabelledData => cellIndex == 0
                 ? ModelNamer.GetRowModelName(rowIndex, board.RowCount).DisplayName
                 : ModelNamer.GetSpaceBody(gameView, boardIndex, (sbyte)(cellIndex - 1), rowIndex, doShowSpaceCommandName: false),
             _ => throw new ArgumentOutOfRangeException(nameof(rowKind))
@@ -329,16 +328,26 @@ public class BoardRenderer {
         );
     }
 
-    private static void DrawSpaceBody(string body, int cellWidth, char padChar, StringBuilder sb) {
+    private static void DrawSpaceBody(string body, int cellWidth, string pad, StringBuilder sb) {
+        // Measure in text elements (graphemes) rather than code points, so a
+        // multi-codepoint emoji (e.g. a keycap or the small black square) counts
+        // as a single cell instead of several code units.
         var leftWidth = cellWidth / 2 + 1;
-        if (body.Length < leftWidth) {
-            body = new string(padChar, leftWidth - body.Length) + body;
+        var bodyLength = GetTextElementCount(body);
+        if (bodyLength < leftWidth) {
+            body = RepeatTextElement(pad, leftWidth - bodyLength) + body;
         }
-        if (body.Length < cellWidth) {
-            body = body + new string(padChar, cellWidth - body.Length);
+        bodyLength = GetTextElementCount(body);
+        if (bodyLength < cellWidth) {
+            body = body + RepeatTextElement(pad, cellWidth - bodyLength);
         }
         sb.Append(body);
     }
+
+    private static int GetTextElementCount(string s) => new StringInfo(s).LengthInTextElements;
+
+    private static string RepeatTextElement(string textElement, int count)
+        => count <= 0 ? "" : string.Concat(Enumerable.Repeat(textElement, count));
 
     public static int GetCursorX(StringBuilder sb) {
         int charsSinceLineBreak = 0;
