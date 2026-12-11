@@ -273,20 +273,20 @@ public class BoardRenderer {
             if (Configuration.HasLeftBorder) {
                 sb.Append(Configuration.CellColumnSeparator);
             }
-            for (int cell = 0; cell < boardColumnCount; cell += 1) {
-                if (cell > 0 && Configuration.HasColumnSeparators) {
+            for (int cellIndex = 0; cellIndex < boardColumnCount; cellIndex += 1) {
+                if (cellIndex > 0 && Configuration.HasColumnSeparators) {
                     sb.Append(Configuration.CellColumnSeparator);
                 }
                 var body = GetCellBody(
                     gameView,
                     boardIndex,
-                    (sbyte)cell,
+                    (sbyte)cellIndex,
                     rowIndex,
                     rowKind,
                     doShowSpaceCommandName: doShowSpaceCommandName,
                     doShowBoardName: doShowBoardName
                 );
-                var pad = cell == 0 ? Configuration.RowHeaderPad : Configuration.BoardSpacePad;
+                var pad = cellIndex == 0 ? Configuration.RowHeaderPad : Configuration.BoardSpacePad;
                 DrawSpaceBody(body, Configuration.CellWidth, pad, sb);
             }
             if (Configuration.HasRightBorder) {
