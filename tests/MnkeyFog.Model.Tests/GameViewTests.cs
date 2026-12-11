@@ -63,17 +63,18 @@ public class GameViewTests {
     #region SpaceNameLength
     [Fact]
     public void SpaceNameLength_3x3Board_Returns1() {
+        var namer = new ModelNamer();
         var view = CreateGameView(new BoardBuilder(3, 3, new MNKBoardRuleset()));
         var board = view.GetBoardViewByIndex(0);
-        view.SpaceNameLength(board).Should().Be(1);
+        view.SpaceNameLength(board, namer).Should().Be(1);
     }
 
     [Fact]
     public void SpaceNameLength_26x10Board_ReturnsCorrect() {
+        var namer = new ModelNamer();
         var view = CreateGameView(new BoardBuilder(26, 10, new MNKBoardRuleset()));
         var board = view.GetBoardViewByIndex(0);
-        var spaceCount = board.SpaceCount;
-        view.SpaceNameLength(board).Should().Be(3); //2 digit s for 1-10, 1 digit for letter.
+        view.SpaceNameLength(board, namer).Should().Be(3); //2 digit s for 1-10, 1 digit for letter.
     }
     #endregion
 }

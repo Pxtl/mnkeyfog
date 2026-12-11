@@ -215,6 +215,36 @@ public class ModelNamer {
     }
 
     /// <summary>
+    /// The space's cell label (the part of the space name after any board-name
+    /// prefix): the numpad-layout name (from <see cref="NumpadSpaceModelNames"/>)
+    /// when <see cref="IsSpaceNamingNumpadLayout"/> is on, otherwise the column
+    /// name followed by the row name.
+    /// </summary>
+    public string GetSpaceName(BoardView board, sbyte col, sbyte row) {
+        if (IsSpaceNamingNumpadLayout(board)) {
+            return GetNumpadLayoutSpaceName(board, col, row);
+        }
+        return GetColumnModelName(col, board.ColumnCount).CommandName
+            + GetRowModelName(row, board.RowCount).CommandName;
+    }
+
+    /// <summary>
+    /// The numpad-layout name for the given space: the entry in
+    /// <see cref="NumpadSpaceModelNames"/> at the space's numpad position
+    /// (1 = bottom-left ... 9 = top-right).
+    /// </summary>
+    public string GetNumpadLayoutSpaceName(BoardView board, sbyte col, sbyte row) {
+        //7 8 9
+        //4 5 6
+        //1 2 3
+        var numpadPosition = board.RowCount * (board.ColumnCount - 1) //top-left
+            + col
+            - row * board.ColumnCount
+            + 1; //1-based
+        return _numpadSpaceModelNames[numpadPosition - 1];
+    }
+
+    /// <summary>
     /// The name (<c>CommandName</c> + <c>DisplayName</c>) of the board at
     /// <paramref name="boardIndex"/>. The default namer derives
     /// <c>(boardIndex + 1)</c> for any index; a pre-provided namer looks the
