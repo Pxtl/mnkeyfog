@@ -775,6 +775,20 @@ public class ModelNamerTests {
         // col 5, row 7 -> column "5" + row "H".
         namer.SpaceCommandName(gameView, 0, 5, 7).Should().Be("5H");
     }
+
+    [Fact]
+    public void Emoji_ImpasseMark_IsCrossedSwordsAndOneTextElement() {
+        var namer = _emojiNamer();
+        namer.ImpasseMark.Should().Be("\u2694\uFE0F");
+        // A single text element, so an impasse occupies the same display width
+        // as a player mark and does not break alignment.
+        new System.Globalization.StringInfo(namer.ImpasseMark).LengthInTextElements.Should().Be(1);
+    }
+
+    [Fact]
+    public void Default_ImpasseMark_IsImpasseChar() {
+        _namer.ImpasseMark.Should().Be(Space.ImpasseChar.ToString());
+    }
     #endregion
 }
 

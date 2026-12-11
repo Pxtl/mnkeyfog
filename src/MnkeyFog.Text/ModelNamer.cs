@@ -20,6 +20,7 @@ public class ModelNamer {
     private readonly IReadOnlyList<ModelName>? _columnModelNames;
     private readonly IReadOnlyList<ModelName>? _rowModelNames;
     private readonly IReadOnlyList<string>? _playerMarks;
+    private readonly string _impasseMark;
 
     #region constructors
     /// <summary>
@@ -31,6 +32,7 @@ public class ModelNamer {
         _columnModelNames = null;
         _rowModelNames = null;
         _playerMarks = null;
+        _impasseMark = Space.ImpasseChar.ToString();
     }
 
     /// <summary>
@@ -44,6 +46,7 @@ public class ModelNamer {
         _columnModelNames = null;
         _rowModelNames = null;
         _playerMarks = null;
+        _impasseMark = Space.ImpasseChar.ToString();
     }
 
     /// <summary>
@@ -62,7 +65,8 @@ public class ModelNamer {
         IEnumerable<ModelName> boardModelNames,
         IEnumerable<ModelName> columnModelNames,
         IEnumerable<ModelName> rowModelNames,
-        IEnumerable<string>? playerMarks = null
+        IEnumerable<string>? playerMarks = null,
+        string? impasseMark = null
     ) {
         ArgumentNullException.ThrowIfNull(boardModelNames);
         ArgumentNullException.ThrowIfNull(columnModelNames);
@@ -71,6 +75,7 @@ public class ModelNamer {
         _columnModelNames = columnModelNames.ToList();
         _rowModelNames = rowModelNames.ToList();
         _playerMarks = playerMarks?.ToList();
+        _impasseMark = impasseMark ?? Space.ImpasseChar.ToString();
     }
 
     /// <summary>
@@ -82,7 +87,8 @@ public class ModelNamer {
     public ModelNamer(
         IEnumerable<ModelName> columnModelNames,
         IEnumerable<ModelName> rowModelNames,
-        IEnumerable<string>? playerMarks = null
+        IEnumerable<string>? playerMarks = null,
+        string? impasseMark = null
     ) {
         ArgumentNullException.ThrowIfNull(columnModelNames);
         ArgumentNullException.ThrowIfNull(rowModelNames);
@@ -90,9 +96,18 @@ public class ModelNamer {
         _columnModelNames = columnModelNames.ToList();
         _rowModelNames = rowModelNames.ToList();
         _playerMarks = playerMarks?.ToList();
+        _impasseMark = impasseMark ?? Space.ImpasseChar.ToString();
     }
 
     #endregion
+
+    /// <summary>
+    /// The mark drawn in a space that is an impasse (contested by two players in
+    /// the same round). In emoji mode this is a single text-element emoji so it
+    /// occupies the same display width as a player mark and does not break
+    /// alignment.
+    /// </summary>
+    public string ImpasseMark => _impasseMark;
 
     /// <summary>
     /// The name (<c>CommandName</c> + <c>DisplayName</c>) of the board at
@@ -340,7 +355,7 @@ public class ModelNamer {
         } else if (spaceView.MarkIndex is null) {
             return string.Empty;
         } else if (spaceView.MarkIndex == Space.ImpasseMarkIndex) {
-            return Space.ImpasseChar.ToString();
+            return _impasseMark;
         } else {
             return GetPlayerMark(spaceView.MarkIndex.Value, gameView.PlayersState);
         }
@@ -376,7 +391,8 @@ public class ModelNamer {
     public static ModelNamer Emoji { get; } = new ModelNamer(
         columnModelNames: EmojiColumnNames,
         rowModelNames: EmojiRowNames,
-        playerMarks: EmojiPlayerMarks
+        playerMarks: EmojiPlayerMarks,
+        impasseMark: "\u2694\uFE0F" //⚔️ crossed swords
     );
 
     private static List<ModelName> BuildEmojiColumnNames() {
