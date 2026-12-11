@@ -11,7 +11,6 @@ public record class BoardRendererConfiguration {
         char? leftIntersection, char? middleIntersection, char? rightIntersection,
         char? bottomLeftCorner, char? bottomIntersection, char? bottomRightCorner,
         string emptyBoardLeader, string doneBoardLeader, Func<string, string> boardNameMappingToBoardLeader,
-        bool showRowColumnLabels = false,
         string rowHeaderPad = " ",
         string boardSpacePad = " "
     ) {
@@ -30,7 +29,6 @@ public record class BoardRendererConfiguration {
         EmptyBoardLeader = emptyBoardLeader;
         DoneBoardLeader = doneBoardLeader;
         BoardNameMappingToBoardLeader = boardNameMappingToBoardLeader;
-        ShowRowColumnLabels = showRowColumnLabels;
         RowHeaderPad = rowHeaderPad;
         BoardSpacePad = boardSpacePad;
     }
@@ -52,7 +50,6 @@ public record class BoardRendererConfiguration {
     public string EmptyBoardLeader { get; }
     public string DoneBoardLeader { get; }
     public Func<string, string> BoardNameMappingToBoardLeader { get; }
-    public bool ShowRowColumnLabels { get; }
     /// <summary>
     /// The pad used for the first column (the row-header / corner column),
     /// which in emoji mode is fullwidth. Defaults to a regular space. Emoji mode
@@ -252,7 +249,6 @@ public record class BoardRendererConfiguration {
         leftIntersection: null, middleIntersection: null, rightIntersection: null,
         bottomLeftCorner: null, bottomIntersection: null, bottomRightCorner: null,
         emptyBoardLeader: "", doneBoardLeader: "", boardName => boardName,
-        showRowColumnLabels: true,
         rowHeaderPad: "\u3000",
         boardSpacePad: "\u25AA\uFE0F"
     );

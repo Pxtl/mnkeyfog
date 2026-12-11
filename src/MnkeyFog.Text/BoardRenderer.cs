@@ -38,7 +38,9 @@ public class BoardRenderer {
     public BoardRendererConfiguration Configuration { get; }
 
     public string DrawBoards(GameView gameView, bool doShowSpaceCommandName, int maxRenderWidth = int.MaxValue) {
-        return Configuration.ShowRowColumnLabels
+        var doRowColumnLabelling = gameView.BoardsCount > 0
+            && ModelNamer.IsRowColumnLabelling(gameView.GetBoardViewByIndex((sbyte)0));
+        return doRowColumnLabelling
             ? DrawHeaderLabelledBoards(gameView, maxRenderWidth)
             : DrawSpaceLabelledBoards(gameView, maxRenderWidth, doShowSpaceCommandName);
     }

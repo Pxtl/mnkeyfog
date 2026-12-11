@@ -55,17 +55,23 @@ public class ModelNamer {
     /// must have at least as many entries as there are boards, or else
     /// rendering/selecting beyond its length throws.
     /// </summary>
-    public ModelNamer(IEnumerable<ModelName> boardModelNames) {
+    public ModelNamer(
+        IEnumerable<ModelName> boardModelNames,
+        IReadOnlyList<string>? numpadSpaceModelNames = null,
+        OneOf<bool, Auto>? doSpaceNamingNumpadLayout = null,
+        OneOf<bool, Auto>? doBoardNameCellLabelling = null,
+        OneOf<bool, Auto>? doRowColumnLabelling = null
+    ) {
         ArgumentNullException.ThrowIfNull(boardModelNames);
         _boardModelNames = boardModelNames.ToList();
         _columnModelNames = null;
         _rowModelNames = null;
         _playerMarks = null;
         _impasseMark = Space.ImpasseChar.ToString();
-        _numpadSpaceModelNames = DefaultNumpadSpaceModelNames;
-        _doSpaceNamingNumpadLayout = OneOf<bool, Auto>.FromT1(Auto.Instance);
-        _doBoardNameCellLabelling = OneOf<bool, Auto>.FromT1(Auto.Instance);
-        _doRowColumnLabelling = OneOf<bool, Auto>.FromT0(false);
+        _numpadSpaceModelNames = numpadSpaceModelNames?.ToList() ?? DefaultNumpadSpaceModelNames;
+        _doSpaceNamingNumpadLayout = doSpaceNamingNumpadLayout ?? OneOf<bool, Auto>.FromT1(Auto.Instance);
+        _doBoardNameCellLabelling = doBoardNameCellLabelling ?? OneOf<bool, Auto>.FromT1(Auto.Instance);
+        _doRowColumnLabelling = doRowColumnLabelling ?? OneOf<bool, Auto>.FromT0(false);
     }
 
     /// <summary>
@@ -517,18 +523,34 @@ public class ModelNamer {
         "\U0001F9FF"     // 🧿
     ];
 
+    private static readonly string[] EmojiNumpadSpaceModelNames = BuildEmojiNumpadNames();
+
     /// <summary>
     /// The emoji-mode namer: column labels are keycap numbers (0–9 as keycaps,
     /// 10 as keycap-ten, 11–14 as circled numbers), row labels are fullwidth
-    /// letters (Ａ–Ｏ), and player marks are a fixed emoji sequence. Board names
-    /// use the default numbering.
+    /// letters (Ａ–Ｏ), player marks are a fixed emoji sequence, and the numpad-layout
+    /// space names are the keycap digits 1–9. Small boards (≤9 spaces) use the
+    /// numpad layout; larger boards use row/column labelling; and the board name
+    /// is never prefixed to a space name. Board names use the default numbering.
     /// </summary>
     public static ModelNamer Emoji { get; } = new ModelNamer(
         columnModelNames: EmojiColumnNames,
         rowModelNames: EmojiRowNames,
         playerMarks: EmojiPlayerMarks,
-        impasseMark: "\u2694\uFE0F" //⚔️ crossed swords
+        impasseMark: "\u2694\uFE0F", //⚔️ crossed swords
+        numpadSpaceModelNames: EmojiNumpadSpaceModelNames,
+        doSpaceNamingNumpadLayout: OneOf<bool, Auto>.FromT1(Auto.Instance),
+        doBoardNameCellLabelling: OneOf<bool, Auto>.FromT0(false),
+        doRowColumnLabelling: OneOf<bool, Auto>.FromT1(Auto.Instance)
     );
+
+    private static string[] BuildEmojiNumpadNames() {
+        var names = new string[9];
+        for (var i = 1; i <= 9; i += 1) {
+            names[i - 1] = $"{(char)('0' + i)}\uFE0F\u20E3";
+        }
+        return names;
+    }
 
     private static List<ModelName> BuildEmojiColumnNames() {
         var names = new List<ModelName>();

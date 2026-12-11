@@ -500,14 +500,13 @@ public class BoardRendererTests {
         var namer = new ModelNamer(new[] {
             new ModelName("P", "U"),
             new ModelName("Q", "V")
-        });
+        }, doRowColumnLabelling: true);
         var config = new BoardRendererConfiguration(
             3, '│', '─',
             '┌', '┬', '┐',
             '├', '┼', '┤',
             '└', '┴', '┘',
-            "  ", " ✓", boardName => boardName.PadLeft(2),
-            showRowColumnLabels: true
+            "  ", " ✓", boardName => boardName.PadLeft(2)
         );
         var state = new GameState(
             (new[] { 'X', 'O' }).ToPlayersArray(),
@@ -556,14 +555,13 @@ public class BoardRendererTests {
         var namer = new ModelNamer(new[] {
             new ModelName("P", "U"),
             new ModelName("Q", "V")
-        });
+        }, doRowColumnLabelling: true);
         var config = new BoardRendererConfiguration(
             3, '│', '─',
             '┌', '┬', '┐',
             '├', '┼', '┤',
             '└', '┴', '┘',
-            "  ", " ✓", boardName => boardName.PadLeft(2),
-            showRowColumnLabels: true
+            "  ", " ✓", boardName => boardName.PadLeft(2)
         );
         var state = new GameState(
             (new[] { 'X', 'O' }).ToPlayersArray(),
@@ -640,15 +638,12 @@ public class BoardRendererTests {
         );
         var gameView = new GameView(state, 0);
         var actual = new BoardRenderer(ModelNamer.Emoji, BoardRendererConfiguration.Emoji)
-            .DrawBoards(gameView, doShowSpaceCommandName: false, maxRenderWidth: int.MaxValue);
-        var expected = @"
-　0️⃣1️⃣2️⃣
-Ａ▪️▪️▪️
-Ｂ▪️▪️▪️
-Ｃ▪️▪️▪️
-"
-            .NormalizeString()
-            .RemoveStartingBreak();
+            .DrawBoards(gameView, doShowSpaceCommandName: true, maxRenderWidth: int.MaxValue);
+        // Small boards (≤9 spaces) use the numpad layout: the cells show the
+        // keycap digits in numpad position (7 8 9 / 4 5 6 / 1 2 3).
+        var expected = @"7️⃣8️⃣9️⃣
+4️⃣5️⃣6️⃣
+1️⃣2️⃣3️⃣";
         actual.TrimEnd().Should().Be(expected);
     }
 
