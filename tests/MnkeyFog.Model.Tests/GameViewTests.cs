@@ -27,6 +27,23 @@ public class GameViewTests {
         var code = CreateGameView(new BoardBuilder(4, 4)).GetSpaceName("", 0, 3, namer);
         code.Should().Be("A1");
     }
+
+    [Fact]
+    public void GetSpaceName_MultiBoard_DefaultNamer_ReturnsBoardNamePrefixed() {
+        // 2 boards; the default namer auto-enables board-name cell labelling for multi-board
+        // games, so the space name is prefixed with the board name ("1" + "9").
+        var namer = new ModelNamer(new[] { new ModelName("1", "1"), new ModelName("2", "2") });
+        var code = CreateGameView(new BoardBuilder(3, 3), new BoardBuilder(3, 3)).GetSpaceName("1", 2, 0, namer);
+        code.Should().Be("19");
+    }
+
+    [Fact]
+    public void GetSpaceName_MultiBoard_NoBoardNameLabelling_ReturnsNotPrefixed() {
+        // doBoardNameCellLabelling: false disables the board-name prefix even for multi-board games.
+        var namer = new ModelNamer(new[] { new ModelName("1", "1"), new ModelName("2", "2") }, doBoardNameCellLabelling: false);
+        var code = CreateGameView(new BoardBuilder(3, 3), new BoardBuilder(3, 3)).GetSpaceName("1", 2, 0, namer);
+        code.Should().Be("9");
+    }
     #endregion
 
     #region TryGetCoordinatesFromSpaceName
