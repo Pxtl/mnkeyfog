@@ -10,7 +10,7 @@ builder.Services.AddSingleton<BskyBotOptions>(
     sp => sp.GetRequiredService<IOptions<BskyBotOptions>>().Value);
 builder.Services.AddSingleton<ModelNamer>();
 builder.Services.AddSingleton<BoardRenderer>(
-    sp => new BoardRenderer(sp.GetRequiredService<ModelNamer>(), BoardRendererConfiguration.FullPipes));
+    sp => new BoardRenderer(ModelNamer.Emoji, BoardRendererConfiguration.Emoji));
 builder.Services.AddSingleton<ActionParser>();
 builder.Services.AddSingleton<GameRenderer>();
 var persistDirectory = builder.Configuration["Bsky:GamePersistenceDirectory"];

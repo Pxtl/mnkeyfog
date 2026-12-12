@@ -3,6 +3,7 @@ namespace MnkeyFog.Text;
 using System.Text.RegularExpressions;
 using OneOf;
 using OneOf.Types;
+using System.Globalization;
 
 /// <summary>
 /// Names model entities (players, boards, spaces) for the text interface.
@@ -19,6 +20,18 @@ public class ModelNamer {
     private readonly IReadOnlyList<ModelName>? _columnModelNames;
     private readonly IReadOnlyList<ModelName>? _rowModelNames;
     private readonly IReadOnlyList<string>? _playerMarks;
+    private readonly string _impasseMark;
+    private readonly IReadOnlyList<string> _numpadSpaceModelNames;
+    private readonly OneOf<bool, Auto> _doSpaceNamingNumpadLayout;
+    private readonly OneOf<bool, Auto> _doBoardNameCellLabelling;
+    private readonly OneOf<bool, Auto> _doRowColumnLabelling;
+
+    /// <summary>
+    /// The default numpad-layout space names (the digits 1-9), used by the
+    /// default (CLI) namer.
+    /// </summary>
+    private static readonly IReadOnlyList<string> DefaultNumpadSpaceModelNames =
+        new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9" };
 
     #region constructors
     /// <summary>
@@ -30,6 +43,11 @@ public class ModelNamer {
         _columnModelNames = null;
         _rowModelNames = null;
         _playerMarks = null;
+        _impasseMark = Space.ImpasseChar.ToString();
+        _numpadSpaceModelNames = DefaultNumpadSpaceModelNames;
+        _doSpaceNamingNumpadLayout = OneOf<bool, Auto>.FromT1(Auto.Instance);
+        _doBoardNameCellLabelling = OneOf<bool, Auto>.FromT1(Auto.Instance);
+        _doRowColumnLabelling = OneOf<bool, Auto>.FromT0(false);
     }
 
     /// <summary>
@@ -37,12 +55,23 @@ public class ModelNamer {
     /// must have at least as many entries as there are boards, or else
     /// rendering/selecting beyond its length throws.
     /// </summary>
-    public ModelNamer(IEnumerable<ModelName> boardModelNames) {
+    public ModelNamer(
+        IEnumerable<ModelName> boardModelNames,
+        IReadOnlyList<string>? numpadSpaceModelNames = null,
+        OneOf<bool, Auto>? doSpaceNamingNumpadLayout = null,
+        OneOf<bool, Auto>? doBoardNameCellLabelling = null,
+        OneOf<bool, Auto>? doRowColumnLabelling = null
+    ) {
         ArgumentNullException.ThrowIfNull(boardModelNames);
         _boardModelNames = boardModelNames.ToList();
         _columnModelNames = null;
         _rowModelNames = null;
         _playerMarks = null;
+        _impasseMark = Space.ImpasseChar.ToString();
+        _numpadSpaceModelNames = numpadSpaceModelNames?.ToList() ?? DefaultNumpadSpaceModelNames;
+        _doSpaceNamingNumpadLayout = doSpaceNamingNumpadLayout ?? OneOf<bool, Auto>.FromT1(Auto.Instance);
+        _doBoardNameCellLabelling = doBoardNameCellLabelling ?? OneOf<bool, Auto>.FromT1(Auto.Instance);
+        _doRowColumnLabelling = doRowColumnLabelling ?? OneOf<bool, Auto>.FromT0(false);
     }
 
     /// <summary>
@@ -61,7 +90,12 @@ public class ModelNamer {
         IEnumerable<ModelName> boardModelNames,
         IEnumerable<ModelName> columnModelNames,
         IEnumerable<ModelName> rowModelNames,
-        IEnumerable<string>? playerMarks = null
+        IEnumerable<string>? playerMarks = null,
+        string? impasseMark = null,
+        IReadOnlyList<string>? numpadSpaceModelNames = null,
+        OneOf<bool, Auto>? doSpaceNamingNumpadLayout = null,
+        OneOf<bool, Auto>? doBoardNameCellLabelling = null,
+        OneOf<bool, Auto>? doRowColumnLabelling = null
     ) {
         ArgumentNullException.ThrowIfNull(boardModelNames);
         ArgumentNullException.ThrowIfNull(columnModelNames);
@@ -70,9 +104,151 @@ public class ModelNamer {
         _columnModelNames = columnModelNames.ToList();
         _rowModelNames = rowModelNames.ToList();
         _playerMarks = playerMarks?.ToList();
+        _impasseMark = impasseMark ?? Space.ImpasseChar.ToString();
+        _numpadSpaceModelNames = numpadSpaceModelNames?.ToList() ?? DefaultNumpadSpaceModelNames;
+        _doSpaceNamingNumpadLayout = doSpaceNamingNumpadLayout ?? OneOf<bool, Auto>.FromT1(Auto.Instance);
+        _doBoardNameCellLabelling = doBoardNameCellLabelling ?? OneOf<bool, Auto>.FromT1(Auto.Instance);
+        _doRowColumnLabelling = doRowColumnLabelling ?? OneOf<bool, Auto>.FromT0(false);
+    }
+
+    /// <summary>
+    /// A namer with pre-provided column and row names; board names use the
+    /// default numbering (board <c>i</c> is <c>i + 1</c>). Each list must have at
+    /// least as many entries as there are columns/rows, or else rendering beyond
+    /// its length throws.
+    /// </summary>
+    public ModelNamer(
+        IEnumerable<ModelName> columnModelNames,
+        IEnumerable<ModelName> rowModelNames,
+        IEnumerable<string>? playerMarks = null,
+        string? impasseMark = null,
+        IReadOnlyList<string>? numpadSpaceModelNames = null,
+        OneOf<bool, Auto>? doSpaceNamingNumpadLayout = null,
+        OneOf<bool, Auto>? doBoardNameCellLabelling = null,
+        OneOf<bool, Auto>? doRowColumnLabelling = null
+    ) {
+        ArgumentNullException.ThrowIfNull(columnModelNames);
+        ArgumentNullException.ThrowIfNull(rowModelNames);
+        _boardModelNames = null;
+        _columnModelNames = columnModelNames.ToList();
+        _rowModelNames = rowModelNames.ToList();
+        _playerMarks = playerMarks?.ToList();
+        _impasseMark = impasseMark ?? Space.ImpasseChar.ToString();
+        _numpadSpaceModelNames = numpadSpaceModelNames?.ToList() ?? DefaultNumpadSpaceModelNames;
+        _doSpaceNamingNumpadLayout = doSpaceNamingNumpadLayout ?? OneOf<bool, Auto>.FromT1(Auto.Instance);
+        _doBoardNameCellLabelling = doBoardNameCellLabelling ?? OneOf<bool, Auto>.FromT1(Auto.Instance);
+        _doRowColumnLabelling = doRowColumnLabelling ?? OneOf<bool, Auto>.FromT0(false);
     }
 
     #endregion
+
+    /// <summary>
+    /// The mark drawn in a space that is an impasse (contested by two players in
+    /// the same round). In emoji mode this is a single text-element emoji so it
+    /// occupies the same display width as a player mark and does not break
+    /// alignment.
+    /// </summary>
+    public string ImpasseMark => _impasseMark;
+    /// <summary>
+    /// The space names used in the numpad layout (the 3x3-and-smaller layout), in
+    /// numpad position order (position 1 = bottom-left ... 9 = top-right). The
+    /// default is the digits 1-9; emoji mode uses number-button emojis.
+    /// </summary>
+    public IReadOnlyList<string> NumpadSpaceModelNames => _numpadSpaceModelNames;
+    /// <summary>
+    /// Whether space names use the numpad layout (1-9) or the row/column layout
+    /// (column name + row name). <c>Auto</c> resolves to the numpad layout for
+    /// boards with fewer than 10 spaces, forced off when
+    /// <see cref="IsRowColumnLabelling"/> is on.
+    /// </summary>
+    public OneOf<bool, Auto> DoSpaceNamingNumpadLayout => _doSpaceNamingNumpadLayout;
+    /// <summary>
+    /// Whether cell labels are prefixed with the board name. <c>Auto</c> resolves
+    /// to true when there is more than one board; ignored (forced off) when
+    /// <see cref="IsRowColumnLabelling"/> is on.
+    /// </summary>
+    public OneOf<bool, Auto> DoBoardNameCellLabelling => _doBoardNameCellLabelling;
+    /// <summary>
+    /// Whether the board uses row/column labelling (a header row of column names
+    /// and a header column of row names) or space labelling (each space is
+    /// named). <c>Auto</c> resolves to true for boards with more than 9 spaces
+    /// (greater than 3x3).
+    /// </summary>
+    public OneOf<bool, Auto> DoRowColumnLabelling => _doRowColumnLabelling;
+
+    /// <summary>
+    /// The resolved <see cref="DoRowColumnLabelling"/> for the given board: the
+    /// configured value, or, when <c>Auto</c>, true if the board is greater than
+    /// 3x3 (more than 9 spaces).
+    /// </summary>
+    public bool IsRowColumnLabelling(BoardView board) {
+        if (_doRowColumnLabelling.IsT0) {
+            return _doRowColumnLabelling.AsT0;
+        }
+        return board.SpaceCount > 9;
+    }
+
+    /// <summary>
+    /// The resolved <see cref="DoSpaceNamingNumpadLayout"/> for the given board:
+    /// the configured value, or, when <c>Auto</c>, true for boards with fewer
+    /// than 10 spaces (3x3 and smaller) unless <see cref="IsRowColumnLabelling"/>
+    /// is on (in which case false).
+    /// </summary>
+    public bool IsSpaceNamingNumpadLayout(BoardView board) {
+        if (_doSpaceNamingNumpadLayout.IsT0) {
+            return _doSpaceNamingNumpadLayout.AsT0;
+        }
+        if (IsRowColumnLabelling(board)) {
+            return false;
+        }
+        return board.SpaceCount < 10;
+    }
+
+    /// <summary>
+    /// The resolved <see cref="DoBoardNameCellLabelling"/> for the given board:
+    /// ignored (false) when <see cref="IsRowColumnLabelling"/> is on, otherwise
+    /// the configured value or, when <c>Auto</c>, true when there is more than
+    /// one board.
+    /// </summary>
+    public bool IsBoardNameCellLabelling(GameView gameView, BoardView board) {
+        if (IsRowColumnLabelling(board)) {
+            return false;
+        }
+        if (_doBoardNameCellLabelling.IsT0) {
+            return _doBoardNameCellLabelling.AsT0;
+        }
+        return gameView.BoardsCount > 1;
+    }
+
+    /// <summary>
+    /// The space's cell label (the part of the space name after any board-name
+    /// prefix): the numpad-layout name (from <see cref="NumpadSpaceModelNames"/>)
+    /// when <see cref="IsSpaceNamingNumpadLayout"/> is on, otherwise the column
+    /// name followed by the row name.
+    /// </summary>
+    public string GetSpaceName(BoardView board, sbyte col, sbyte row) {
+        if (IsSpaceNamingNumpadLayout(board)) {
+            return GetNumpadLayoutSpaceName(board, col, row);
+        }
+        return GetColumnModelName(col, board.ColumnCount).CommandName
+            + GetRowModelName(row, board.RowCount).CommandName;
+    }
+
+    /// <summary>
+    /// The numpad-layout name for the given space: the entry in
+    /// <see cref="NumpadSpaceModelNames"/> at the space's numpad position
+    /// (1 = bottom-left ... 9 = top-right).
+    /// </summary>
+    public string GetNumpadLayoutSpaceName(BoardView board, sbyte col, sbyte row) {
+        //7 8 9
+        //4 5 6
+        //1 2 3
+        var numpadPosition = board.RowCount * (board.ColumnCount - 1) //top-left
+            + col
+            - row * board.ColumnCount
+            + 1; //1-based
+        return _numpadSpaceModelNames[numpadPosition - 1];
+    }
 
     /// <summary>
     /// The name (<c>CommandName</c> + <c>DisplayName</c>) of the board at
@@ -318,11 +494,83 @@ public class ModelNamer {
         ) {
             return SpaceCommandName(gameView, boardIndex, col, row);
         } else if (spaceView.MarkIndex is null) {
-            return Space.EmptyMarkString;
+            return string.Empty;
         } else if (spaceView.MarkIndex == Space.ImpasseMarkIndex) {
-            return Space.ImpasseChar.ToString();
+            return _impasseMark;
         } else {
             return GetPlayerMark(spaceView.MarkIndex.Value, gameView.PlayersState);
         }
+    }
+
+    private static readonly List<ModelName> EmojiColumnNames = BuildEmojiColumnNames();
+    private static readonly List<ModelName> EmojiRowNames = BuildEmojiRowNames();
+    private static readonly string[] EmojiPlayerMarks = [
+        "\u274E",        // ❎
+        "\u2B55",        // ⭕
+        "\U0001F4A0",    // 💠
+        "\u2B50",        // ⭐
+        "\U0001F533",    // 🔳
+        "\U0001F536",    // 🔶
+        "\u2747\uFE0F",  // ❇️
+        "\U0001F300",    // 🌀
+        "\U0001F7E3",    // 🟣
+        "\U0001FA77",    // 🩷
+        "\U0001F6D1",    // 🛑
+        "\U0001F7EB",    // 🟫
+        "\u2734\uFE0F",  // ✴️
+        "\U0001F518",    // 🔘
+        "\U0001F4A7",    // 💧
+        "\U0001F9FF"     // 🧿
+    ];
+
+    private static readonly string[] EmojiNumpadSpaceModelNames = BuildEmojiNumpadNames();
+
+    /// <summary>
+    /// The emoji-mode namer: column labels are keycap numbers (0–9 as keycaps,
+    /// 10 as keycap-ten, 11–14 as circled numbers), row labels are fullwidth
+    /// letters (Ａ–Ｏ), player marks are a fixed emoji sequence, and the numpad-layout
+    /// space names are the keycap digits 1–9. Small boards (≤9 spaces) use the
+    /// numpad layout; larger boards use row/column labelling; and the board name
+    /// is never prefixed to a space name. Board names use the default numbering.
+    /// </summary>
+    public static ModelNamer Emoji { get; } = new ModelNamer(
+        columnModelNames: EmojiColumnNames,
+        rowModelNames: EmojiRowNames,
+        playerMarks: EmojiPlayerMarks,
+        impasseMark: "\u2694\uFE0F", //⚔️ crossed swords
+        numpadSpaceModelNames: EmojiNumpadSpaceModelNames,
+        doSpaceNamingNumpadLayout: OneOf<bool, Auto>.FromT1(Auto.Instance),
+        doBoardNameCellLabelling: OneOf<bool, Auto>.FromT0(false),
+        doRowColumnLabelling: OneOf<bool, Auto>.FromT1(Auto.Instance)
+    );
+
+    private static string[] BuildEmojiNumpadNames() {
+        var names = new string[9];
+        for (var i = 1; i <= 9; i += 1) {
+            names[i - 1] = $"{(char)('0' + i)}\uFE0F\u20E3";
+        }
+        return names;
+    }
+
+    private static List<ModelName> BuildEmojiColumnNames() {
+        var names = new List<ModelName>();
+        for (var i = 0; i <= 9; i += 1) {
+            names.Add(new ModelName(i.ToString(CultureInfo.InvariantCulture), $"{(char)('0' + i)}\uFE0F\u20E3"));
+        }
+        names.Add(new ModelName("10", "\U0001F51F"));
+        for (var i = 11; i <= 14; i += 1) {
+            names.Add(new ModelName(i.ToString(CultureInfo.InvariantCulture), $"{(char)(0x246A + (i - 11))}"));
+        }
+        return names;
+    }
+
+    private static List<ModelName> BuildEmojiRowNames() {
+        var names = new List<ModelName>();
+        for (var i = 0; i <= 14; i += 1) {
+            var letter = (char)('A' + i);
+            var fullwidth = (char)(0xFF21 + i);
+            names.Add(new ModelName(letter.ToString(), $"{fullwidth}"));
+        }
+        return names;
     }
 }

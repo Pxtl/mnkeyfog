@@ -500,14 +500,13 @@ public class BoardRendererTests {
         var namer = new ModelNamer(new[] {
             new ModelName("P", "U"),
             new ModelName("Q", "V")
-        });
+        }, doRowColumnLabelling: true);
         var config = new BoardRendererConfiguration(
             3, '│', '─',
             '┌', '┬', '┐',
             '├', '┼', '┤',
             '└', '┴', '┘',
-            "  ", " ✓", boardName => boardName.PadLeft(2),
-            showRowColumnLabels: true
+            "  ", " ✓", boardName => boardName.PadLeft(2)
         );
         var state = new GameState(
             (new[] { 'X', 'O' }).ToPlayersArray(),
@@ -556,14 +555,13 @@ public class BoardRendererTests {
         var namer = new ModelNamer(new[] {
             new ModelName("P", "U"),
             new ModelName("Q", "V")
-        });
+        }, doRowColumnLabelling: true);
         var config = new BoardRendererConfiguration(
             3, '│', '─',
             '┌', '┬', '┐',
             '├', '┼', '┤',
             '└', '┴', '┘',
-            "  ", " ✓", boardName => boardName.PadLeft(2),
-            showRowColumnLabels: true
+            "  ", " ✓", boardName => boardName.PadLeft(2)
         );
         var state = new GameState(
             (new[] { 'X', 'O' }).ToPlayersArray(),
@@ -604,6 +602,72 @@ public class BoardRendererTests {
             .NormalizeString()
             .RemoveStartingBreak();
 
+        actual.TrimEnd().Should().Be(expected);
+    }
+
+    [Fact]
+    public void DrawBoards_EmojiMode_15x15_SingleBoard_UseFullwidthSpaces() {
+        var boardBuilder = MNKBoardRuleset.CreateBoardBuilder(15, 15);
+        var state = new GameState(
+            (new[] { 'X', 'O' }).ToPlayersArray(),
+            new MNKTemplate([boardBuilder], isSynchronousMode: false, isKriegspiel: false),
+            isRandomPlayerOrder: false
+        );
+        var gameView = new GameView(state, 0);
+        var actual = new BoardRenderer(ModelNamer.Emoji, BoardRendererConfiguration.Emoji)
+            .DrawBoards(gameView, doShowSpaceCommandName: false, maxRenderWidth: int.MaxValue);
+        var lines = actual.Split('\n');
+        // Header row: fullwidth corner + 15 column labels (keycaps, keycap-ten, circled numbers)
+        lines[0].Should().StartWith("\u3000");
+        lines[0].Should().Contain("\U0001F51F"); // keycap ten
+        lines[0].Should().Contain("\u246A");     // circled 11
+        // Data rows: fullwidth row label + small black squares (empty cells)
+        lines[1].Should().StartWith("\uFF21");       // fullwidth A
+        lines[1].Should().Contain("\u25AA\uFE0F");   // small black square for empty cells
+        lines[1].Should().NotContain(" ");           // no regular spaces
+        lines[15].Should().StartWith("\uFF2F");      // fullwidth O
+    }
+
+    [Fact]
+    public void DrawBoards_EmojiMode_3x3_SingleBoard_Borderless_LooksAsExpected() {
+        var boardBuilder = MNKBoardRuleset.CreateBoardBuilder(3, 3);
+        var state = new GameState(
+            (new[] { 'X', 'O' }).ToPlayersArray(),
+            new MNKTemplate([boardBuilder], isSynchronousMode: false, isKriegspiel: false),
+            isRandomPlayerOrder: false
+        );
+        var gameView = new GameView(state, 0);
+        var actual = new BoardRenderer(ModelNamer.Emoji, BoardRendererConfiguration.Emoji)
+            .DrawBoards(gameView, doShowSpaceCommandName: true, maxRenderWidth: int.MaxValue);
+        // Small boards (≤9 spaces) use the numpad layout: the cells show the
+        // keycap digits in numpad position (7 8 9 / 4 5 6 / 1 2 3).
+        var expected = @"7️⃣8️⃣9️⃣
+4️⃣5️⃣6️⃣
+1️⃣2️⃣3️⃣";
+        actual.TrimEnd().Should().Be(expected);
+    }
+
+    [Fact]
+    public void DrawBoards_EmojiMode_5x5_SingleBoard_Borderless_LooksAsExpected() {
+        var boardBuilder = MNKBoardRuleset.CreateBoardBuilder(5, 5);
+        var state = new GameState(
+            (new[] { 'X', 'O' }).ToPlayersArray(),
+            new MNKTemplate([boardBuilder], isSynchronousMode: false, isKriegspiel: false),
+            isRandomPlayerOrder: false
+        );
+        var gameView = new GameView(state, 0);
+        var actual = new BoardRenderer(ModelNamer.Emoji, BoardRendererConfiguration.Emoji)
+            .DrawBoards(gameView, doShowSpaceCommandName: false, maxRenderWidth: int.MaxValue);
+        var expected = @"
+　0️⃣1️⃣2️⃣3️⃣4️⃣
+Ａ▪️▪️▪️▪️▪️
+Ｂ▪️▪️▪️▪️▪️
+Ｃ▪️▪️▪️▪️▪️
+Ｄ▪️▪️▪️▪️▪️
+Ｅ▪️▪️▪️▪️▪️
+"
+            .NormalizeString()
+            .RemoveStartingBreak();
         actual.TrimEnd().Should().Be(expected);
     }
 }

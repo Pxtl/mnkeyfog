@@ -11,7 +11,8 @@ public record class BoardRendererConfiguration {
         char? leftIntersection, char? middleIntersection, char? rightIntersection,
         char? bottomLeftCorner, char? bottomIntersection, char? bottomRightCorner,
         string emptyBoardLeader, string doneBoardLeader, Func<string, string> boardNameMappingToBoardLeader,
-        bool showRowColumnLabels = false
+        string rowHeaderPad = " ",
+        string boardSpacePad = " "
     ) {
         CellWidth = cellWidth;
         CellColumnSeparatorChar = cellColumnSeparator;
@@ -28,7 +29,8 @@ public record class BoardRendererConfiguration {
         EmptyBoardLeader = emptyBoardLeader;
         DoneBoardLeader = doneBoardLeader;
         BoardNameMappingToBoardLeader = boardNameMappingToBoardLeader;
-        ShowRowColumnLabels = showRowColumnLabels;
+        RowHeaderPad = rowHeaderPad;
+        BoardSpacePad = boardSpacePad;
     }
     #endregion
 
@@ -48,7 +50,20 @@ public record class BoardRendererConfiguration {
     public string EmptyBoardLeader { get; }
     public string DoneBoardLeader { get; }
     public Func<string, string> BoardNameMappingToBoardLeader { get; }
-    public bool ShowRowColumnLabels { get; }
+    /// <summary>
+    /// The pad used for the first column (the row-header / corner column),
+    /// which in emoji mode is fullwidth. Defaults to a regular space. Emoji mode
+    /// uses a fullwidth space (\u3000) so an empty cell in this column occupies
+    /// the same display columns as the fullwidth row labels.
+    /// </summary>
+    public string RowHeaderPad { get; }
+    /// <summary>
+    /// The pad used for board-space columns and column headers (cellIndex &gt; 0),
+    /// which in emoji mode are emoji. Defaults to a regular space. Emoji mode
+    /// uses a small black square (\u25AA\uFE0F) so an empty cell in these columns
+    /// occupies the same display columns as the emoji marks and column headers.
+    /// </summary>
+    public string BoardSpacePad { get; }
     #endregion
 
     private readonly string FinalFailoverString = " ";
@@ -220,5 +235,21 @@ public record class BoardRendererConfiguration {
         null, '┼', null,
         null, null, null,
         "  ", " ✓", boardName => boardName.PadLeft(2)
+    );
+
+    /// <summary>
+    /// The emoji-mode configuration: one-character fullwidth cells, no borders,
+    /// and a fullwidth-space pad character so an empty cell occupies the same
+    /// display columns as a mark.
+    /// </summary>
+    public static BoardRendererConfiguration Emoji { get; } = new BoardRendererConfiguration(
+        cellWidth: 1,
+        cellColumnSeparator: null, cellRowSeparator: null,
+        topLeftCorner: null, topIntersection: null, topRightCorner: null,
+        leftIntersection: null, middleIntersection: null, rightIntersection: null,
+        bottomLeftCorner: null, bottomIntersection: null, bottomRightCorner: null,
+        emptyBoardLeader: "", doneBoardLeader: "", boardName => boardName,
+        rowHeaderPad: "\u3000",
+        boardSpacePad: "\u25AA\uFE0F"
     );
 }
