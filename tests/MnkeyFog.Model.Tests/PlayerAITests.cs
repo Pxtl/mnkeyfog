@@ -206,4 +206,26 @@ public class PlayerAITests {
         var scoreCard = AIGameRunner.RunAIGame(GameTemplates.FogDrop4, playerAIs);
         scoreCard.PlayerScores.Any(ps => ps.Score > 0).Should().BeTrue("expected a win");
     }
+
+    [Fact]
+    public void AIGameRunner_BasicDrop4_AsterAIvsRandom() {
+        // AsterAI (deterministic, searching) vs RandomAI (dumb) should show
+        // AsterAI winning more often, like the other game modes.
+        int iterations = 50;
+
+        // Arbitrary; any fixed, distinct seeds work for determinism.
+        const int asterAiSeed = 100;
+        const int randomAiSeed = 200;
+        var playerAIs = new OrderedDictionary<PlayerInfo, IPlayerAI> {
+            [new PlayerInfo("X")] = new AsterAI(asterAiSeed),
+            [new PlayerInfo("O")] = new RandomAI(randomAiSeed)
+        };
+        var asterAIPlayerXIndex = 0;
+        var scoreSum = ScoreCard.Empty;
+        for (int i = 0; i < iterations; i++) {
+            scoreSum += AIGameRunner.RunAIGame(GameTemplates.BasicDrop4, playerAIs, out var gameState, isRandomPlayerOrder: false);
+        }
+        scoreSum.Highest.PlayerScores.Count().Should().Be(1);
+        scoreSum.Highest.PlayerScores.Single().PlayerIndex.Should().Be(asterAIPlayerXIndex);
+    }
 }

@@ -55,8 +55,8 @@ public abstract class MonteCarloAI : IPlayerAI {
                 for (sbyte boardIndex = 0; boardIndex < simulatedState.Boards.Count; boardIndex += 1) {
                     var board = simulatedState.GetBoardByIndex(boardIndex);
                     foreach (var spaceEnumerator in board.AsSpaceEnumerable()) {
-                        if (spaceEnumerator.Space.MarkIndex == null) {
-                            action = factoryForSpace.Create(boardIndex, spaceEnumerator.Col, spaceEnumerator.Row);
+                        action = factoryForSpace.Create(boardIndex, spaceEnumerator.Col, spaceEnumerator.Row);
+                        if (action.IsDoable(board)) {
                             actionAssessments.Add(
                                 SimulateAction(CloneGameState(simulatedState), action, currentPlayerIndex, objectivePlayerIndex)
                             );
@@ -85,8 +85,8 @@ public abstract class MonteCarloAI : IPlayerAI {
                 for (sbyte boardIndex = 0; boardIndex < simulatedState.Boards.Count; boardIndex += 1) {
                     var board = simulatedState.GetBoardByIndex(boardIndex);
                     for (sbyte col = 0; col < board.ColumnCount; col += 1) {
-                        if (HasEmptySpaceInColumn(board, col)) {
-                            action = factoryForColumn.Create(boardIndex, col);
+                        action = factoryForColumn.Create(boardIndex, col);
+                        if (action.IsDoable(board)) {
                             actionAssessments.Add(
                                 SimulateAction(CloneGameState(simulatedState), action, currentPlayerIndex, objectivePlayerIndex)
                             );
@@ -164,14 +164,6 @@ public abstract class MonteCarloAI : IPlayerAI {
     => scoreCard.PlayerScores.SingleOrDefault(ps => ps.PlayerIndex == playerIndex).Score //playerscore is a struct so default score = 0;
     - scoreCard.PlayerScores.Where(ps => ps.PlayerIndex != playerIndex).Max(ps => ps.Score);
 
-    private static bool HasEmptySpaceInColumn(Board board, sbyte col) {
-        for (sbyte row = 0; row < board.RowCount; row += 1) {
-            if (board.Spaces[col, row].MarkIndex == null) {
-                return true;
-            }
-        }
-        return false;
-    }
 }
 
 internal class ActionAssessment {

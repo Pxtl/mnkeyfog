@@ -45,6 +45,9 @@ public record DropAction
         return null;
     }
 
+    public override bool IsDoable(Board board)
+        => Col >= 0 && Col < board.ColumnCount && FindLowermostEmptySpace(board, Col) is not null;
+
     public override IPlayActionResult Attempt(GameState gameState, int actionPlayerIndex) {
         if (!gameState.PlayersState.CanTakeTurn(actionPlayerIndex)) {
             return new CannotTakeTurn(actionPlayerIndex);

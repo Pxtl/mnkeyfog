@@ -47,6 +47,9 @@ public record MNKAction
     protected Space GetSpace(GameState gameState)
         => GetBoard(gameState).Spaces[Col, Row];
 
+    public override bool IsDoable(Board board)
+        => board.IsSpaceInsideOfBoard((Col, Row)) && board.Spaces[Col, Row].MarkIndex is null;
+
     public override bool IsActionCollision(PlayerAction otherAction, int actionPlayerIndex)
     => otherAction.GameAction switch {
         MNKAction otherMNKAction
