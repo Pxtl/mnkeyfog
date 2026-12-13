@@ -52,6 +52,13 @@ public class ActionParserTests {
             isRandomPlayerOrder: false
         );
 
+    private static GameState NewDropState()
+        => new(
+            new[] { new PlayerInfo("X"), new PlayerInfo("O") },
+            GameTemplates.BasicDrop4,
+            isRandomPlayerOrder: false
+        );
+
     [Fact]
     public void ParsePlay_NamedSpaceAction_CreatesMoves() {
         var state = NewCasualState();
@@ -93,5 +100,47 @@ public class ActionParserTests {
         // OneOf: T0 = IReadOnlyList<GameAction> (moves), T1 = CommandError (error).
         result.IsT1.Should().BeTrue();
         result.AsT1.Message.Should().Contain("Invalid action 'pass'");
+    }
+
+    [Fact]
+    public void ParsePlay_NamedDropAction_CreatesMoves() {
+        var state = NewDropState();
+        var view = state.GetView(state.PlayersState.GetPlayer("X"));
+        var result = _parser.ParsePlay(view, ["drop", "A"]);
+        // OneOf: T0 = IReadOnlyList<GameAction> (moves), T1 = CommandError (error).
+        result.IsT1.Should().BeFalse();
+        result.AsT0.Should().HaveCount(1);
+        result.AsT0[0].Should().BeOfType<DropAction>();
+    }
+
+    [Fact]
+    public void ParsePlay_BareColumnToken_DefaultToDrop() {
+        var state = NewDropState();
+        var view = state.GetView(state.PlayersState.GetPlayer("X"));
+        var result = _parser.ParsePlay(view, ["A"]);
+        // OneOf: T0 = moves, T1 = error.
+        result.IsT1.Should().BeFalse();
+        result.AsT0.Should().HaveCount(1);
+        result.AsT0[0].Should().BeOfType<DropAction>();
+    }
+
+    [Fact]
+    public void ParsePlay_DropOnSpaceOnlyGame_InvalidAction() {
+        var state = NewSpaceOnlyState();
+        var view = state.GetView(state.PlayersState.GetPlayer("X"));
+        var result = _parser.ParsePlay(view, ["drop", "A"]);
+        // OneOf: T0 = moves, T1 = error.
+        result.IsT1.Should().BeTrue();
+        result.AsT1.Message.Should().Contain("Invalid action 'drop'");
+    }
+
+    [Fact]
+    public void ParsePlay_Drop_InvalidColumn_NoMoves() {
+        var state = NewDropState();
+        var view = state.GetView(state.PlayersState.GetPlayer("X"));
+        var result = _parser.ParsePlay(view, ["drop", "Z"]);
+        // OneOf: T0 = moves, T1 = error. An out-of-range column matches nothing.
+        result.IsT1.Should().BeFalse();
+        result.AsT0.Should().BeEmpty();
     }
 }
