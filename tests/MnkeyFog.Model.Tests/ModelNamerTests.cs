@@ -436,11 +436,12 @@ public class ModelNamerTests {
 
     [Fact]
     public void GetPlayerMark_PreProvided_ReturnsPreProvidedMark() {
-        var namer = new ModelNamer(
-            boardModelNames: new[] { new ModelName("1", "1") },
-            columnModelNames: new[] { new ModelName("A", "A") },
-            rowModelNames: new[] { new ModelName("1", "1") },
-            playerMarks: new[] { "α", "β" });
+        var namer = new ModelNamer {
+            BoardModelNames = new[] { new ModelName("1", "1") },
+            ColumnModelNames = new[] { new ModelName("A", "A") },
+            RowModelNames = new[] { new ModelName("1", "1") },
+            PlayerMarks = new[] { "α", "β" }
+        };
         var players = new PlayerInfo[] { new("alice"), new("bob") };
         var playersState = new PlayersState(players, RoundRobinPlayManager.Instance);
 
@@ -450,11 +451,12 @@ public class ModelNamerTests {
 
     [Fact]
     public void GetPlayerMark_PreProvided_OutOfRangeThrows() {
-        var namer = new ModelNamer(
-            boardModelNames: new[] { new ModelName("1", "1") },
-            columnModelNames: new[] { new ModelName("A", "A") },
-            rowModelNames: new[] { new ModelName("1", "1") },
-            playerMarks: new[] { "α" });
+        var namer = new ModelNamer {
+            BoardModelNames = new[] { new ModelName("1", "1") },
+            ColumnModelNames = new[] { new ModelName("A", "A") },
+            RowModelNames = new[] { new ModelName("1", "1") },
+            PlayerMarks = new[] { "α" }
+        };
         var players = new PlayerInfo[] { new("alice"), new("bob") };
         var playersState = new PlayersState(players, RoundRobinPlayManager.Instance);
 
@@ -549,11 +551,13 @@ public class ModelNamerTests {
 
     [Fact]
     public void GetBoardModelName_CustomNamer_IsPreProvided() {
-        var namer = new ModelNamer(new[] {
-            new ModelName("P", "U"),
-            new ModelName("Q", "V"),
-            new ModelName("R", "W")
-        });
+        var namer = new ModelNamer {
+            BoardModelNames = new[] {
+                new ModelName("P", "U"),
+                new ModelName("Q", "V"),
+                new ModelName("R", "W")
+            }
+        };
 
         namer.GetBoardModelName(0).Should().Be(new ModelName("P", "U"));
         namer.GetBoardModelName(1).Should().Be(new ModelName("Q", "V"));
@@ -562,18 +566,11 @@ public class ModelNamerTests {
 
     [Fact]
     public void GetBoardModelName_CustomNamer_OutOfRangeThrows() {
-        var namer = new ModelNamer(new[] { new ModelName("P", "U") });
+        var namer = new ModelNamer { BoardModelNames = new[] { new ModelName("P", "U") } };
 
         var action = () => namer.GetBoardModelName(1);
 
         action.Should().Throw<ArgumentOutOfRangeException>();
-    }
-
-    [Fact]
-    public void GetBoardModelName_CustomNamer_NullListThrows() {
-        var action = () => new ModelNamer((IEnumerable<ModelName>)null!);
-
-        action.Should().Throw<ArgumentNullException>();
     }
 
     [Fact]
@@ -589,11 +586,13 @@ public class ModelNamerTests {
 
     [Fact]
     public void TryGetBoardIndexByCommandName_CustomNamer_FindsByCommandName() {
-        var namer = new ModelNamer(new[] {
-            new ModelName("P", "U"),
-            new ModelName("Q", "V"),
-            new ModelName("R", "W")
-        });
+        var namer = new ModelNamer {
+            BoardModelNames = new[] {
+                new ModelName("P", "U"),
+                new ModelName("Q", "V"),
+                new ModelName("R", "W")
+            }
+        };
 
         namer.TryGetBoardIndexByCommandName("Q", 3, out var i).Should().BeTrue();
         i.Should().Be(1);
@@ -615,10 +614,11 @@ public class ModelNamerTests {
 
     [Fact]
     public void GetColumnModelName_CustomNamer_IsPreProvided() {
-        var namer = new ModelNamer(
-            boardModelNames: new[] { new ModelName("1", "1") },
-            columnModelNames: new[] { new ModelName("L", "λ"), new ModelName("M", "μ") },
-            rowModelNames: new[] { new ModelName("1", "1") });
+        var namer = new ModelNamer {
+            BoardModelNames = new[] { new ModelName("1", "1") },
+            ColumnModelNames = new[] { new ModelName("L", "λ"), new ModelName("M", "μ") },
+            RowModelNames = new[] { new ModelName("1", "1") }
+        };
 
         namer.GetColumnModelName(0, 2).Should().Be(new ModelName("L", "λ"));
         namer.GetColumnModelName(1, 2).Should().Be(new ModelName("M", "μ"));
@@ -626,10 +626,11 @@ public class ModelNamerTests {
 
     [Fact]
     public void GetColumnModelName_CustomNamer_OutOfRangeThrows() {
-        var namer = new ModelNamer(
-            boardModelNames: new[] { new ModelName("1", "1") },
-            columnModelNames: new[] { new ModelName("L", "λ") },
-            rowModelNames: new[] { new ModelName("1", "1") });
+        var namer = new ModelNamer {
+            BoardModelNames = new[] { new ModelName("1", "1") },
+            ColumnModelNames = new[] { new ModelName("L", "λ") },
+            RowModelNames = new[] { new ModelName("1", "1") }
+        };
 
         var action = () => namer.GetColumnModelName(1, 1);
         action.Should().Throw<ArgumentOutOfRangeException>();
@@ -665,10 +666,11 @@ public class ModelNamerTests {
 
     [Fact]
     public void GetRowModelName_CustomNamer_IsPreProvided() {
-        var namer = new ModelNamer(
-            boardModelNames: new[] { new ModelName("1", "1") },
-            columnModelNames: new[] { new ModelName("A", "A") },
-            rowModelNames: new[] { new ModelName("T", "top"), new ModelName("B", "bot") });
+        var namer = new ModelNamer {
+            BoardModelNames = new[] { new ModelName("1", "1") },
+            ColumnModelNames = new[] { new ModelName("A", "A") },
+            RowModelNames = new[] { new ModelName("T", "top"), new ModelName("B", "bot") }
+        };
 
         // 0-based from the top.
         namer.GetRowModelName(0, 2).Should().Be(new ModelName("T", "top"));
@@ -677,10 +679,11 @@ public class ModelNamerTests {
 
     [Fact]
     public void GetRowModelName_CustomNamer_OutOfRangeThrows() {
-        var namer = new ModelNamer(
-            boardModelNames: new[] { new ModelName("1", "1") },
-            columnModelNames: new[] { new ModelName("A", "A") },
-            rowModelNames: new[] { new ModelName("1", "1") });
+        var namer = new ModelNamer {
+            BoardModelNames = new[] { new ModelName("1", "1") },
+            ColumnModelNames = new[] { new ModelName("A", "A") },
+            RowModelNames = new[] { new ModelName("1", "1") }
+        };
 
         var action = () => namer.GetRowModelName(1, 1);
         action.Should().Throw<ArgumentOutOfRangeException>();
@@ -695,10 +698,11 @@ public class ModelNamerTests {
             isRandomPlayerOrder: false
         );
         var gameView = new GameView(gameState, 0);
-        var namer = new ModelNamer(
-            boardModelNames: new[] { new ModelName("1", "1") },
-            columnModelNames: new[] { new ModelName("L", "L"), new ModelName("M", "M"), new ModelName("N", "N"), new ModelName("O", "O") },
-            rowModelNames: new[] { new ModelName("T", "T"), new ModelName("S", "S"), new ModelName("R", "R"), new ModelName("Q", "Q") });
+        var namer = new ModelNamer {
+            BoardModelNames = new[] { new ModelName("1", "1") },
+            ColumnModelNames = new[] { new ModelName("L", "L"), new ModelName("M", "M"), new ModelName("N", "N"), new ModelName("O", "O") },
+            RowModelNames = new[] { new ModelName("T", "T"), new ModelName("S", "S"), new ModelName("R", "R"), new ModelName("Q", "Q") }
+        };
 
         // col 0, row 0 -> column "L" + row "T".
         namer.SpaceCommandName(gameView, 0, 0, 0).Should().Be("LT");

@@ -36,10 +36,12 @@ public class BoardRendererTests {
     [Fact]
     public void DrawBoards_MultiBoard_UsesDisplayNameForBoardLeader() {
         var boardBuilder = MNKBoardRuleset.CreateBoardBuilder(3, 3);
-        var namer = new ModelNamer(new[] {
-            new ModelName("P", "U"),
-            new ModelName("Q", "V")
-        });
+        var namer = new ModelNamer {
+            BoardModelNames = new[] {
+                new ModelName("P", "U"),
+                new ModelName("Q", "V")
+            }
+        };
         // Wrap the board name in brackets so the board leader can be found
         // unambiguously (space command-names use the CommandName, not the
         // DisplayName).
@@ -497,10 +499,13 @@ public class BoardRendererTests {
     [Fact]
     public void DrawBoards_RowColumnMode_4x4_EmptyBoards_ReturnsRowColumnGridString() {
         var boardBuilder = MNKBoardRuleset.CreateBoardBuilder(4, 4);
-        var namer = new ModelNamer(new[] {
-            new ModelName("P", "U"),
-            new ModelName("Q", "V")
-        }, doRowColumnLabelling: true);
+        var namer = new ModelNamer {
+            BoardModelNames = new[] {
+                new ModelName("P", "U"),
+                new ModelName("Q", "V")
+            },
+            DoRowColumnLabelling = true
+        };
         var config = new BoardRendererConfiguration(
             3, '│', '─',
             '┌', '┬', '┐',
@@ -552,10 +557,13 @@ public class BoardRendererTests {
     [Fact]
     public void DrawBoards_RowColumnMode_4x4_WithMove_ReturnsMarkInCell() {
         var boardBuilder = MNKBoardRuleset.CreateBoardBuilder(4, 4);
-        var namer = new ModelNamer(new[] {
-            new ModelName("P", "U"),
-            new ModelName("Q", "V")
-        }, doRowColumnLabelling: true);
+        var namer = new ModelNamer {
+            BoardModelNames = new[] {
+                new ModelName("P", "U"),
+                new ModelName("Q", "V")
+            },
+            DoRowColumnLabelling = true
+        };
         var config = new BoardRendererConfiguration(
             3, '│', '─',
             '┌', '┬', '┐',
