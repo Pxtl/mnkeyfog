@@ -3,8 +3,8 @@ namespace MnkeyFog.Text;
 /// <summary>
 /// A marker type for a setting that should be auto-resolved from context rather
 /// than being explicitly set to true or false. Used as the second option in a
-/// <c>OneOf&lt;bool, Auto&gt;</c> configuration value (for example
-/// <see cref="ModelNamer.DoRowColumnLabelling"/>).
+/// <see cref="OneOf{T0, T1}"/> of <c>bool</c>, <c>Auto</c> configuration value (for
+/// example <see cref="ModelNamer.DoRowColumnLabelling"/>).
 /// </summary>
 public readonly struct Auto {
     /// <summary>

@@ -80,12 +80,10 @@ public class ModelNamer {
     /// configured value, or, when <c>Auto</c>, true if the board is greater than
     /// 3x3 (more than 9 spaces).
     /// </summary>
-    public bool IsRowColumnLabelling(BoardView board) {
-        if (DoRowColumnLabelling.IsT0) {
-            return DoRowColumnLabelling.AsT0;
-        }
-        return board.SpaceCount > 9;
-    }
+    public bool IsRowColumnLabelling(BoardView board) => DoRowColumnLabelling.Match(
+        explicitValue => explicitValue,
+        _ => board.SpaceCount > 9
+    );
 
     /// <summary>
     /// The resolved <see cref="DoSpaceNamingNumpadLayout"/> for the given board:
@@ -93,15 +91,10 @@ public class ModelNamer {
     /// than 10 spaces (3x3 and smaller) unless <see cref="IsRowColumnLabelling"/>
     /// is on (in which case false).
     /// </summary>
-    public bool IsSpaceNamingNumpadLayout(BoardView board) {
-        if (DoSpaceNamingNumpadLayout.IsT0) {
-            return DoSpaceNamingNumpadLayout.AsT0;
-        }
-        if (IsRowColumnLabelling(board)) {
-            return false;
-        }
-        return board.SpaceCount < 10;
-    }
+    public bool IsSpaceNamingNumpadLayout(BoardView board) => DoSpaceNamingNumpadLayout.Match(
+        explicitValue => explicitValue,
+        _ => !IsRowColumnLabelling(board) && board.SpaceCount < 10
+    );
 
     /// <summary>
     /// The resolved <see cref="DoBoardNameCellLabelling"/> for the given board:
@@ -113,10 +106,10 @@ public class ModelNamer {
         if (IsRowColumnLabelling(board)) {
             return false;
         }
-        if (DoBoardNameCellLabelling.IsT0) {
-            return DoBoardNameCellLabelling.AsT0;
-        }
-        return gameView.BoardsCount > 1;
+        return DoBoardNameCellLabelling.Match(
+            explicitValue => explicitValue,
+            _ => gameView.BoardsCount > 1
+        );
     }
 
     /// <summary>
