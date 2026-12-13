@@ -81,9 +81,18 @@ public abstract class MonteCarloAI : IPlayerAI {
                 //TODO GameActionFactoryForRow
                 throw new NotImplementedException();
             }
-            if (factory is GameActionFactoryForColumn) {
-                //TODO GameActionFactoryForColumn
-                throw new NotImplementedException();
+            if (factory is GameActionFactoryForColumn factoryForColumn) {
+                for (sbyte boardIndex = 0; boardIndex < simulatedState.Boards.Count; boardIndex += 1) {
+                    var board = simulatedState.GetBoardByIndex(boardIndex);
+                    for (sbyte col = 0; col < board.ColumnCount; col += 1) {
+                        if (HasEmptySpaceInColumn(board, col)) {
+                            action = factoryForColumn.Create(boardIndex, col);
+                            actionAssessments.Add(
+                                SimulateAction(CloneGameState(simulatedState), action, currentPlayerIndex, objectivePlayerIndex)
+                            );
+                        }
+                    }
+                }
             }
         }
 
@@ -154,6 +163,15 @@ public abstract class MonteCarloAI : IPlayerAI {
     public int RateScore(ScoreCard scoreCard, int playerIndex)
     => scoreCard.PlayerScores.SingleOrDefault(ps => ps.PlayerIndex == playerIndex).Score //playerscore is a struct so default score = 0;
     - scoreCard.PlayerScores.Where(ps => ps.PlayerIndex != playerIndex).Max(ps => ps.Score);
+
+    private static bool HasEmptySpaceInColumn(Board board, sbyte col) {
+        for (sbyte row = 0; row < board.RowCount; row += 1) {
+            if (board.Spaces[col, row].MarkIndex == null) {
+                return true;
+            }
+        }
+        return false;
+    }
 }
 
 internal class ActionAssessment {

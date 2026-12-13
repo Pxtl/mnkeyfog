@@ -27,6 +27,10 @@ public class RandomAI : IPlayerAI {
         } else if (actionFactory is GameActionFactoryForSpace actionFactoryForSpace) {
             var spaceView = SelectRandomItem(gameView.SpaceViews);
             gameView.Attempt(actionFactoryForSpace.Create(spaceView.BoardIndex, spaceView.Col, spaceView.Row));
+        } else if (actionFactory is GameActionFactoryForColumn actionFactoryForColumn) {
+            var board = SelectRandomItem(gameView.Boards);
+            var col = (sbyte)_random.Next(board.ColumnCount);
+            gameView.Attempt(actionFactoryForColumn.Create(board.BoardIndex, col));
         }
     }
 
