@@ -82,7 +82,7 @@ public class ModelNamer {
     /// </summary>
     public bool IsRowColumnLabelling(BoardView board) => DoRowColumnLabelling.Match(
         explicitValue => explicitValue,
-        _ => board.SpaceCount > 9
+        auto => board.SpaceCount > 9
     );
 
     /// <summary>
@@ -93,7 +93,7 @@ public class ModelNamer {
     /// </summary>
     public bool IsSpaceNamingNumpadLayout(BoardView board) => DoSpaceNamingNumpadLayout.Match(
         explicitValue => explicitValue,
-        _ => !IsRowColumnLabelling(board) && board.SpaceCount < 10
+        auto => !IsRowColumnLabelling(board) && board.SpaceCount < 10
     );
 
     /// <summary>
@@ -108,7 +108,7 @@ public class ModelNamer {
         }
         return DoBoardNameCellLabelling.Match(
             explicitValue => explicitValue,
-            _ => gameView.BoardsCount > 1
+            auto => gameView.BoardsCount > 1
         );
     }
 
