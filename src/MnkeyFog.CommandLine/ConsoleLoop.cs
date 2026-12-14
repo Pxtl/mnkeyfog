@@ -212,6 +212,8 @@ internal class ConsoleLoop {
             }
         } else if (actionFactory is GameActionFactoryForSpace actionFactoryForSpace) {
             return DoSpaceSelection(ref state, player, sharedStateFilePath, actionFactoryForSpace);
+        } else if (actionFactory is GameActionFactoryForColumn actionFactoryForColumn) {
+            return DoColumnSelection(ref state, player, sharedStateFilePath, actionFactoryForColumn);
         } else {
             //TODO: support for the other action factory types
             throw new InvalidOperationException("Unknown or unsupported Action Factory.");
@@ -235,6 +237,35 @@ internal class ConsoleLoop {
                         return Quit();
                     } else if (gameView.TryGetCoordinatesFromSpaceName(result.Value, _namer, out sbyte boardIndex, out var col, out var row)) {
                         return actionFactory.Create(boardIndex, col, row).Attempt(stateStorage.State, player);
+                    } else {
+                        return new InvalidCommand(result.Value);
+                    }
+                },
+                invalidCommand => {
+                    return invalidCommand;
+                }
+            );
+        }
+    }
+
+    private IPlayActionResult DoColumnSelection(ref GameState state, Player player, string sharedStateFilePath, GameActionFactoryForColumn actionFactory) {
+        var gameView = state.GetView(player);
+        var columnNames = gameView.GetColumnNames(_namer).ToArray();
+        var columnCommand = InputUtility.ReadCommandInputWithAddedStandardPlayerCommands(
+            "Press a key to play a column, or 'r' to resign, or 'q' to save game and quit.",
+            columnNames
+        );
+        using (var stateStorage = new StateStorage(sharedStateFilePath, out state)) {
+            var currentView = state.GetView(player);
+            var gameViewForSwitch = currentView; //workaround for can't use refs in lambdas.
+            return columnCommand.Match(
+                result => {
+                    if ("r".Equals(result.Value, StringComparison.OrdinalIgnoreCase)) {
+                        return gameViewForSwitch.ResignPlayer();
+                    } else if ("q".Equals(result.Value, StringComparison.OrdinalIgnoreCase)) {
+                        return Quit();
+                    } else if (gameViewForSwitch.TryGetColumnFromName(result.Value, _namer, out var boardIndex, out var col)) {
+                        return actionFactory.Create(boardIndex, col).Attempt(stateStorage.State, player);
                     } else {
                         return new InvalidCommand(result.Value);
                     }

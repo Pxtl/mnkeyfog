@@ -24,7 +24,7 @@ public partial class ActionParser {
     /// names one of these but is not available on the current game is an
     /// invalid action (not a space name).
     /// </summary>
-    public static readonly IReadOnlyList<string> KnownActionCommandNames = ["space", "pass"];
+    public static readonly IReadOnlyList<string> KnownActionCommandNames = ["space", "pass", "drop"];
 
     private readonly ModelNamer _namer;
 
@@ -130,8 +130,7 @@ public partial class ActionParser {
         }
         var argTokens = namedFactory is not null ? tokens.Skip(1) : tokens;
         var factory = namedFactory ?? playerView.AvailableActions
-            .OfType<GameActionFactoryForSpace>()
-            .FirstOrDefault();
+            .FirstOrDefault(f => f is GameActionFactoryForSpace or GameActionFactoryForColumn);
 
         if (factory is GameActionFactoryForSpace spaceFactory) {
             foreach (var rawToken in argTokens) {
@@ -142,6 +141,12 @@ public partial class ActionParser {
             }
         } else if (factory is GameActionFactoryForSimple simpleFactory) {
             moves.Add(simpleFactory.Create());
+        } else if (factory is GameActionFactoryForColumn columnFactory) {
+            foreach (var rawToken in argTokens) {
+                if (TryCreateDropMove(columnFactory, playerView, rawToken, out var move)) {
+                    moves.Add(move);
+                }
+            }
         } else {
             throw new NotSupportedException($"Unsupported action factory type: {factory?.GetType().Name ?? "none"}.");
         }
@@ -172,6 +177,27 @@ public partial class ActionParser {
         } catch (ArgumentException) {
             return false;
         }
+    }
+
+    /// <summary>
+    /// Resolve a column command name to a drop move. Single-board games take
+    /// the token as the column name; multi-board games are board-prefixed
+    /// (like space names). Returns false if the token is not a valid column
+    /// name. Whether the move is allowed is decided by the model at attempt
+    /// time (fog is not a factor — fogged columns remain playable).
+    /// </summary>
+    private bool TryCreateDropMove(
+        GameActionFactoryForColumn factory,
+        GameView playerView,
+        string token,
+        [NotNullWhen(true)] out GameAction? move
+    ) {
+        move = null;
+        if (playerView.TryGetColumnFromName(token, _namer, out sbyte boardIndex, out sbyte col)) {
+            move = factory.Create(boardIndex, col);
+            return true;
+        }
+        return false;
     }
 }
 

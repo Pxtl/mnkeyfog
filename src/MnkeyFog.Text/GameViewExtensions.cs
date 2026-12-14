@@ -167,4 +167,63 @@ public static class GameViewExtensions {
         : (int)Math.Log10(board.RowCount) + 2; //(int)Math.Log10(RowCount) is number of digits - 1.  Add 2, 1 for digits, 1 for letter.
 
     #endregion
+
+    #region Column Names
+
+    /// <summary>
+    /// The column command names for every column on every board, in board-major
+    /// order. Single-board games use bare column names ("A"); multi-board games
+    /// are board-prefixed ("1A"), mirroring space command naming.
+    /// </summary>
+    public static IEnumerable<string> GetColumnNames(this GameView gameView, ModelNamer namer)
+    => gameView.Boards.SelectMany(b =>
+        Enumerable.Range(0, b.ColumnCount)
+            .Select(col => gameView.GetColumnName(b, (sbyte)col, namer))
+    );
+
+    /// <summary>
+    /// The column command name for the given column on the given board.
+    /// Single-board: bare column name ("A"). Multi-board: board-prefixed ("1A").
+    /// </summary>
+    public static string GetColumnName(this GameView gameView, BoardView board, sbyte col, ModelNamer namer)
+    => (gameView.BoardsCount > 1 ? board.GetBoardName(namer).CommandName : "")
+        + namer.GetColumnModelName(col, board.ColumnCount).CommandName;
+
+    /// <summary>
+    /// Parses a column command name into a (board, column) pair. Single-board
+    /// games take the token as the column name; multi-board games take the
+    /// first character as the board name and the remainder as the column name,
+    /// like space command names. Returns false if the name is not a valid
+    /// column on the (implied) board.
+    /// </summary>
+    public static bool TryGetColumnFromName(this GameView gameView, string columnName, ModelNamer namer, out sbyte boardIndex, out sbyte resultCol) {
+        boardIndex = -1;
+        resultCol = -1;
+        BoardView board;
+        string colName;
+        if (gameView.BoardsCount > 1) {
+            if (columnName.Length < 2) {
+                return false;
+            }
+            var boardName = columnName.Substring(0, 1);
+            if (!namer.TryGetBoardIndexByCommandName(boardName, gameView.BoardsCount, out boardIndex)) {
+                return false;
+            }
+            board = gameView.GetBoardViewByIndex(boardIndex);
+            colName = columnName.Substring(1);
+        } else {
+            board = gameView.Boards.Single();
+            colName = columnName;
+        }
+        for (sbyte col = 0; col < board.ColumnCount; col += 1) {
+            if (namer.GetColumnModelName(col, board.ColumnCount).CommandName.Equals(colName, StringComparison.OrdinalIgnoreCase)) {
+                boardIndex = board.BoardIndex;
+                resultCol = col;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    #endregion
 }

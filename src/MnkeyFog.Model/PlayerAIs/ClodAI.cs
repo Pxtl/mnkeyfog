@@ -10,7 +10,21 @@ namespace MnkeyFog.Model.PlayerAIs {
         public void Attempt(GameView gameView) {
             var actionFactories = gameView.AvailableActions;
             var factorySpaceActions = new List<GameActionFactoryForSpace>(actionFactories.OfType<GameActionFactoryForSpace>());
+            var factoryColumnActions = new List<GameActionFactoryForColumn>(actionFactories.OfType<GameActionFactoryForColumn>());
             var simpleFactory = actionFactories.OfType<GameActionFactoryForSimple>().FirstOrDefault();
+
+            // Column-based (drop) games: drop into columns in center-out order; first legal drop is played.
+            if (factoryColumnActions.Count > 0) {
+                foreach (var board in gameView.Boards) {
+                    foreach (var col in GetCenterOutColumns(board.ColumnCount)) {
+                        gameView.Attempt(factoryColumnActions[0].Create(board.BoardIndex, col));
+                    }
+                }
+                if (simpleFactory != null) {
+                    gameView.Attempt(simpleFactory.Create());
+                }
+                return;
+            }
 
             // Iterate ALL boards - handles multi-board games correctly
             foreach (var board in gameView.Boards) {
@@ -61,6 +75,20 @@ namespace MnkeyFog.Model.PlayerAIs {
             // Final fallback: simple action
             if (simpleFactory != null) {
                 gameView.Attempt(simpleFactory.Create());
+            }
+        }
+
+        private static IEnumerable<sbyte> GetCenterOutColumns(sbyte columnCount) {
+            var center = (columnCount - 1) / 2;
+            for (var delta = 0; delta < columnCount; delta++) {
+                var right = (sbyte)(center + delta);
+                if (right >= 0 && right < columnCount) {
+                    yield return right;
+                }
+                var left = (sbyte)(center - delta);
+                if (left >= 0 && left < columnCount && left != right) {
+                    yield return left;
+                }
             }
         }
     }
