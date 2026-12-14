@@ -180,9 +180,11 @@ public partial class ActionParser {
     }
 
     /// <summary>
-    /// Resolve a column name to a drop move on the (single) board. Returns
-    /// false if the token is not a valid column name. The column name is the
-    /// namer's display name for that column (e.g. "A", "B", ... by default).
+    /// Resolve a column command name to a drop move. Single-board games take
+    /// the token as the column name; multi-board games are board-prefixed
+    /// (like space names). Returns false if the token is not a valid column
+    /// name. Whether the move is allowed is decided by the model at attempt
+    /// time (fog is not a factor — fogged columns remain playable).
     /// </summary>
     private bool TryCreateDropMove(
         GameActionFactoryForColumn factory,
@@ -191,12 +193,9 @@ public partial class ActionParser {
         [NotNullWhen(true)] out GameAction? move
     ) {
         move = null;
-        var board = playerView.Boards.Single();
-        for (sbyte col = 0; col < board.ColumnCount; col += 1) {
-            if (_namer.GetColumnModelName(col, board.ColumnCount).CommandName.Equals(token, StringComparison.OrdinalIgnoreCase)) {
-                move = factory.Create(board.BoardIndex, col);
-                return true;
-            }
+        if (playerView.TryGetColumnFromName(token, _namer, out sbyte boardIndex, out sbyte col)) {
+            move = factory.Create(boardIndex, col);
+            return true;
         }
         return false;
     }

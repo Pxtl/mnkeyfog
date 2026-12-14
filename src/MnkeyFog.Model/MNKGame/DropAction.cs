@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using MnkeyFog.Model.Views;
 
 namespace MnkeyFog.Model.MNKGame;
 
@@ -45,8 +46,24 @@ public record DropAction
         return null;
     }
 
-    public override bool IsDoable(Board board)
-        => Col >= 0 && Col < board.ColumnCount && FindLowermostEmptySpace(board, Col) is not null;
+    /// <summary>
+    /// Doable if the column exists and is not known full. A column is known
+    /// full only if every space in it is known occupied in
+    /// <paramref name="boardView"/>; if any space is empty or not visible
+    /// (hidden), the column is not known full and the player is free to play
+    /// it and learn the outcome (Kriegspiel / hidden-info games).
+    /// </summary>
+    public override bool IsDoable(BoardView boardView) {
+        if (Col < 0 || Col >= boardView.ColumnCount) {
+            return false;
+        }
+        for (sbyte row = 0; row < boardView.RowCount; row += 1) {
+            if (boardView.SpaceDTOs[Col, row].MarkIndex is null) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     public override IPlayActionResult Attempt(GameState gameState, int actionPlayerIndex) {
         if (!gameState.PlayersState.CanTakeTurn(actionPlayerIndex)) {

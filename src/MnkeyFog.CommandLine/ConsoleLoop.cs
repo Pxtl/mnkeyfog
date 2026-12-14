@@ -250,17 +250,13 @@ internal class ConsoleLoop {
 
     private IPlayActionResult DoColumnSelection(ref GameState state, Player player, string sharedStateFilePath, GameActionFactoryForColumn actionFactory) {
         var gameView = state.GetView(player);
-        var boardForNames = gameView.Boards.Single();
-        var columnNames = Enumerable.Range(0, boardForNames.ColumnCount)
-            .Select(c => _namer.GetColumnModelName(c, boardForNames.ColumnCount).CommandName)
-            .ToArray();
+        var columnNames = gameView.GetColumnNames(_namer).ToArray();
         var columnCommand = InputUtility.ReadCommandInputWithAddedStandardPlayerCommands(
             "Press a key to play a column, or 'r' to resign, or 'q' to save game and quit.",
             columnNames
         );
         using (var stateStorage = new StateStorage(sharedStateFilePath, out state)) {
             var currentView = state.GetView(player);
-            var board = currentView.Boards.Single();
             var gameViewForSwitch = currentView; //workaround for can't use refs in lambdas.
             return columnCommand.Match(
                 result => {
@@ -268,8 +264,8 @@ internal class ConsoleLoop {
                         return gameViewForSwitch.ResignPlayer();
                     } else if ("q".Equals(result.Value, StringComparison.OrdinalIgnoreCase)) {
                         return Quit();
-                    } else if (TryGetColumnFromName(board, result.Value, out var col)) {
-                        return actionFactory.Create(board.BoardIndex, col).Attempt(stateStorage.State, player);
+                    } else if (gameViewForSwitch.TryGetColumnFromName(result.Value, _namer, out var boardIndex, out var col)) {
+                        return actionFactory.Create(boardIndex, col).Attempt(stateStorage.State, player);
                     } else {
                         return new InvalidCommand(result.Value);
                     }
@@ -279,17 +275,6 @@ internal class ConsoleLoop {
                 }
             );
         }
-    }
-
-    private bool TryGetColumnFromName(BoardView board, string name, out sbyte col) {
-        col = -1;
-        for (sbyte c = 0; c < board.ColumnCount; c += 1) {
-            if (_namer.GetColumnModelName(c, board.ColumnCount).CommandName.Equals(name, StringComparison.OrdinalIgnoreCase)) {
-                col = c;
-                return true;
-            }
-        }
-        return false;
     }
 
     internal OneOf<Result<Player>, RoundIsOver, GameIsOver> DoPlayerChooserLoop(PlayersState playerState) {

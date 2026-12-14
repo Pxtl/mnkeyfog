@@ -42,6 +42,10 @@ public abstract class MonteCarloAI : IPlayerAI {
     ) {
         var actionFactories = simulatedState.GameTemplate.GetAvailableActions(simulatedState, currentPlayerIndex);
         var actionAssessments = new List<ActionAssessment>();
+        // IsDoable is a player API: it runs against the current player's view,
+        // so it only sees what the player knows (fog of war). Moves are still
+        // simulated against the full state below.
+        var gameView = simulatedState.GetView(currentPlayerIndex);
 
         foreach (var factory in actionFactories) {
             GameAction? action = null;
@@ -52,11 +56,10 @@ public abstract class MonteCarloAI : IPlayerAI {
                 );
             }
             if (factory is GameActionFactoryForSpace factoryForSpace) {
-                for (sbyte boardIndex = 0; boardIndex < simulatedState.Boards.Count; boardIndex += 1) {
-                    var board = simulatedState.GetBoardByIndex(boardIndex);
-                    foreach (var spaceEnumerator in board.AsSpaceEnumerable()) {
-                        action = factoryForSpace.Create(boardIndex, spaceEnumerator.Col, spaceEnumerator.Row);
-                        if (action.IsDoable(board)) {
+                foreach (var boardView in gameView.Boards) {
+                    foreach (var spaceView in boardView.AsSpaceViewEnumerable()) {
+                        action = factoryForSpace.Create(boardView.BoardIndex, spaceView.Col, spaceView.Row);
+                        if (action.IsDoable(boardView)) {
                             actionAssessments.Add(
                                 SimulateAction(CloneGameState(simulatedState), action, currentPlayerIndex, objectivePlayerIndex)
                             );
@@ -82,11 +85,10 @@ public abstract class MonteCarloAI : IPlayerAI {
                 throw new NotImplementedException();
             }
             if (factory is GameActionFactoryForColumn factoryForColumn) {
-                for (sbyte boardIndex = 0; boardIndex < simulatedState.Boards.Count; boardIndex += 1) {
-                    var board = simulatedState.GetBoardByIndex(boardIndex);
-                    for (sbyte col = 0; col < board.ColumnCount; col += 1) {
-                        action = factoryForColumn.Create(boardIndex, col);
-                        if (action.IsDoable(board)) {
+                foreach (var boardView in gameView.Boards) {
+                    for (sbyte col = 0; col < boardView.ColumnCount; col += 1) {
+                        action = factoryForColumn.Create(boardView.BoardIndex, col);
+                        if (action.IsDoable(boardView)) {
                             actionAssessments.Add(
                                 SimulateAction(CloneGameState(simulatedState), action, currentPlayerIndex, objectivePlayerIndex)
                             );

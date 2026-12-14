@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using MnkeyFog.Model.Views;
 namespace MnkeyFog.Model.MNKGame;
 
 /// <summary>
@@ -47,8 +48,14 @@ public record MNKAction
     protected Space GetSpace(GameState gameState)
         => GetBoard(gameState).Spaces[Col, Row];
 
-    public override bool IsDoable(Board board)
-        => board.IsSpaceInsideOfBoard((Col, Row)) && board.Spaces[Col, Row].MarkIndex is null;
+    /// <summary>
+    /// Doable if the space exists on the board and is not known full. A space
+    /// is known full only if the view shows it as occupied; a space the
+    /// player cannot see is not known full, so they are free to play it and
+    /// learn the outcome (Kriegspiel / hidden-info games).
+    /// </summary>
+    public override bool IsDoable(BoardView boardView)
+        => boardView.IsSpaceInsideOfBoard((Col, Row)) && boardView.SpaceDTOs[Col, Row].MarkIndex is null;
 
     public override bool IsActionCollision(PlayerAction otherAction, int actionPlayerIndex)
     => otherAction.GameAction switch {
