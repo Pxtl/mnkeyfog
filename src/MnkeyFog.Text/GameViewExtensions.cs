@@ -107,39 +107,17 @@ public static class GameViewExtensions {
     }
 
     /// <summary>
-    /// For the given space on the board, generate the space's name. Only used
-    /// on small (3x3 or less) boards.
+    /// For the given space on the given board, generate the space's name (the
+    /// cell label, prefixed with the board name when
+    /// <see cref="ModelNamer.IsBoardNameCellLabelling"/> is on).
     /// </summary>
-    private static int GetSpaceNameAsInt(BoardView board, sbyte col, sbyte row) {
-        //up to basic 3x3. Supports larger but this function does not get
-        //called for those.
-
-        //7 8 9
-        //4 5 6
-        //1 2 3
-        return board.RowCount * (board.ColumnCount - 1) //top-left
-            + col
-            - row * board.ColumnCount
-            + 1; //1-based
+    public static string GetSpaceName(this GameView gameView, BoardView board, sbyte col, sbyte row, ModelNamer namer) {
+        var cellLabel = namer.GetSpaceName(board, col, row);
+        if (namer.IsBoardNameCellLabelling(gameView, board)) {
+            return board.GetBoardName(namer).CommandName + cellLabel;
+        }
+        return cellLabel;
     }
-
-    private static bool IsSpaceNamingNumpadLayout(BoardView board) => board.SpaceCount < 10;
-
-    /// <summary>
-    /// For the given space on the given board, generate the space's name.
-    /// </summary>
-    public static string GetSpaceName(this GameView gameView, BoardView board, sbyte col, sbyte row, ModelNamer namer)
-    => (gameView.BoardsCount > 1 ? board.GetBoardName(namer).CommandName : "") //board name component
-        +
-        (IsSpaceNamingNumpadLayout(board) //space name component
-            ? GetSpaceNameAsInt(board, col, row).ToString()
-            : (
-                // Column component (A-padded letters by default).
-                namer.GetColumnModelName(col, board.ColumnCount).CommandName
-                // Row component (a number by default, zero-padded to the board's width).
-                + namer.GetRowModelName(row, board.RowCount).CommandName
-            )
-        );
 
     /// <summary>
     /// For the given space on the given board, generate the space's name.
@@ -161,8 +139,8 @@ public static class GameViewExtensions {
     /// Get how many chars the users will have to type in to type in a
     /// space-name.
     /// </summary>
-    public static int SpaceNameLength(this GameView gameView, BoardView board)
-    => IsSpaceNamingNumpadLayout(board)
+    public static int SpaceNameLength(this GameView gameView, BoardView board, ModelNamer namer)
+    => namer.IsSpaceNamingNumpadLayout(board)
         ? 1
         : (int)Math.Log10(board.RowCount) + 2; //(int)Math.Log10(RowCount) is number of digits - 1.  Add 2, 1 for digits, 1 for letter.
 
