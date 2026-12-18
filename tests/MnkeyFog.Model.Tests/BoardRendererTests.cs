@@ -649,10 +649,13 @@ public class BoardRendererTests {
             .DrawBoards(gameView, doShowSpaceCommandName: true, maxRenderWidth: int.MaxValue);
         // Small boards (≤9 spaces) use the numpad layout: the cells show the
         // keycap digits in numpad position (7 8 9 / 4 5 6 / 1 2 3).
-        var expected = @"7️⃣8️⃣9️⃣
+        var expected = @"
+7️⃣8️⃣9️⃣
 4️⃣5️⃣6️⃣
-1️⃣2️⃣3️⃣"
-            .NormalizeString();
+1️⃣2️⃣3️⃣
+"
+            .NormalizeString()
+            .RemoveStartingBreak();
         actual.TrimEnd().Should().Be(expected);
     }
 
