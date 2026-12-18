@@ -651,7 +651,8 @@ public class BoardRendererTests {
         // keycap digits in numpad position (7 8 9 / 4 5 6 / 1 2 3).
         var expected = @"7️⃣8️⃣9️⃣
 4️⃣5️⃣6️⃣
-1️⃣2️⃣3️⃣";
+1️⃣2️⃣3️⃣"
+            .NormalizeString();
         actual.TrimEnd().Should().Be(expected);
     }
 
