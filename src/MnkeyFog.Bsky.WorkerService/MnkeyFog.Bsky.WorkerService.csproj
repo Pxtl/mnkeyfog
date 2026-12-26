@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
 
-  <Import Project="..\..\Standard.props" />
+  <Import Project="../../Standard.props" />
 
   <PropertyGroup>
     <UserSecretsId>dotnet-MnkeyFog.Bsky.WorkerService-4228be12-b5fc-4e56-ba45-c27c454af484</UserSecretsId>
@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.0-rc.3.26522.148" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
   </ItemGroup>
 
